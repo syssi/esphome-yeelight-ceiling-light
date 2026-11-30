@@ -7,7 +7,42 @@ ESPHOME_LOG_TAG(TAG, "xiaomi_ylyk01yl");
 
 void XiaomiYLYK01YL::dump_config() {
   ESP_LOGCONFIG(TAG, "Xiaomi YLYK01YL");
+  this->dump_bindkey_(TAG);
   LOG_SENSOR("  ", "Keycode", this->keycode_);
+}
+
+bool XiaomiYLYK01YL::decrypt_payload(uint8_t *raw, size_t size, const uint8_t *bindkey) {
+  // Some remotes broadcast plain frames, others MiBeacon V2/V3 frames encrypted with the 12 byte beacon key,
+  // and newer ones possibly MiBeacon V4/V5 frames encrypted with the padded 16 byte bindkey.
+  // V2/V3 frames carry no message integrity code, so the scheme follows the version, never a decryption attempt.
+  if (xiaomi_ble::get_xiaomi_version(raw) <= xiaomi_ble::XIAOMI_MAX_LEGACY_VERSION)
+    return xiaomi_ble::decrypt_xiaomi_legacy_payload(raw, size, bindkey, this->address_);
+  return xiaomi_ble::decrypt_xiaomi_payload(raw, size, bindkey, this->address_);
+}
+
+bool XiaomiYLYK01YL::has_bindkey_() const {
+  for (uint8_t byte : this->bindkey_) {
+    if (byte != 0)
+      return true;
+  }
+  return false;
+}
+
+bool XiaomiYLYK01YL::parse_device(const ble_device_base::ESPBTDevice &device) {
+  if (this->has_bindkey_())
+    return this->parse_xiaomi_device_(device, this->bindkey_);
+
+  // Without a bindkey encrypted frames are dropped. Tell the user once instead of failing silently.
+  if (!this->warned_missing_bindkey_ && device.address_uint64() == this->address_) {
+    for (const auto &service_data : device.get_service_datas()) {
+      if (service_data.uuid.contains(0x95, 0xFE) && !service_data.data.empty() && (service_data.data[0] & 0x08)) {
+        ESP_LOGW(TAG, "The remote sends encrypted frames, please configure its bindkey (beacon key)");
+        this->warned_missing_bindkey_ = true;
+        break;
+      }
+    }
+  }
+  return this->parse_xiaomi_device_(device, nullptr);
 }
 
 void XiaomiYLYK01YL::publish_result(const xiaomi_ble::XiaomiParseResult &res) {

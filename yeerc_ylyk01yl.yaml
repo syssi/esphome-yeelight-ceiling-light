@@ -52,6 +52,9 @@ esp32_ble_tracker:
 
 xiaomi_ylyk01yl:
   mac_address: "A4:C1:38:6C:23:2D"
+  # Some remotes encrypt their frames (MiBeacon frame control 0x3058). They need
+  # their 12 byte beacon key, which get_beacon_key.py of ble_monitor reads (product id 339).
+  # bindkey: "00112233445566778899aabb"
   last_button_pressed:
     name: "last button pressed"
 
