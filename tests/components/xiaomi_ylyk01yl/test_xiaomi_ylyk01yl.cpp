@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <initializer_list>
 #include <utility>
 #include <vector>
 
@@ -29,6 +30,21 @@ static std::vector<uint8_t> frame(uint16_t product_id, uint8_t frame_count, uint
           0x00,
           action_type};
 }
+
+// MiBeacon V3, frame count 0x10: "+" pressed. Encrypted with the 12 byte beacon key 1f2e3d4c5b6a798897a6b5c4.
+// Bytes 11 to 16 are the ciphertext, 17 to 19 the extended frame count; the last byte is not verified.
+static const std::vector<uint8_t> ENCRYPTED_PRESS_FRAME = {0x58, 0x30, 0x53, 0x01, 0x10, 0x2D, 0x23,
+                                                           0x6C, 0x38, 0xC1, 0xA4, 0xC6, 0x58, 0xF8,
+                                                           0x8D, 0x87, 0x6E, 0x00, 0x00, 0x00, 0x00};
+// MiBeacon V3, frame count 0x11: "-" held, same beacon key
+static const std::vector<uint8_t> ENCRYPTED_LONG_PRESS_FRAME = {0x58, 0x30, 0x53, 0x01, 0x11, 0x2D, 0x23,
+                                                                0x6C, 0x38, 0xC1, 0xA4, 0x1D, 0xBE, 0x28,
+                                                                0xB0, 0xC3, 0x96, 0x00, 0x00, 0x00, 0x00};
+// 12 byte beacon key, padded with 0xFF as the code generator does
+static constexpr std::initializer_list<uint8_t> BINDKEY = {0x1F, 0x2E, 0x3D, 0x4C, 0x5B, 0x6A, 0x79, 0x88,
+                                                           0x97, 0xA6, 0xB5, 0xC4, 0xFF, 0xFF, 0xFF, 0xFF};
+static constexpr std::initializer_list<uint8_t> WRONG_BINDKEY = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+                                                                 0x88, 0x99, 0xAA, 0xBB, 0xFF, 0xFF, 0xFF, 0xFF};
 
 static ble_device_base::ESPBTDevice device_from(const std::vector<uint8_t> &frame) {
   std::vector<uint8_t> adv = {static_cast<uint8_t>(frame.size() + 3), 0x16, 0x95, 0xFE};
@@ -83,6 +99,37 @@ TEST_F(XiaomiYLYK01YLTest, DropsRepeatedFrameCount) {
 TEST_F(XiaomiYLYK01YLTest, IgnoresUnknownProduct) {
   EXPECT_FALSE(this->remote_.parse_device(device_from(frame(0x1234, 1, 0, 0))));
   EXPECT_TRUE(this->events_.empty());
+}
+
+TEST_F(XiaomiYLYK01YLTest, DecryptsLegacyPress) {
+  this->remote_.set_bindkey(BINDKEY);
+  EXPECT_TRUE(this->remote_.parse_device(device_from(ENCRYPTED_PRESS_FRAME)));
+  ASSERT_EQ(this->events_.size(), 1u);
+  EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{3}, false));
+}
+
+TEST_F(XiaomiYLYK01YLTest, DecryptsLegacyLongPress) {
+  this->remote_.set_bindkey(BINDKEY);
+  EXPECT_TRUE(this->remote_.parse_device(device_from(ENCRYPTED_LONG_PRESS_FRAME)));
+  ASSERT_EQ(this->events_.size(), 1u);
+  EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{5}, true));
+}
+
+TEST_F(XiaomiYLYK01YLTest, DropsEncryptedFrameWithoutBindkey) {
+  EXPECT_FALSE(this->remote_.parse_device(device_from(ENCRYPTED_PRESS_FRAME)));
+  EXPECT_TRUE(this->events_.empty());
+}
+
+TEST_F(XiaomiYLYK01YLTest, DropsEncryptedFrameWithWrongBindkey) {
+  this->remote_.set_bindkey(WRONG_BINDKEY);
+  EXPECT_FALSE(this->remote_.parse_device(device_from(ENCRYPTED_PRESS_FRAME)));
+  EXPECT_TRUE(this->events_.empty());
+}
+
+TEST_F(XiaomiYLYK01YLTest, PlainFramesNeedNoBindkey) {
+  this->remote_.set_bindkey(BINDKEY);
+  EXPECT_TRUE(this->remote_.parse_device(device_from(frame(0x0153, 1, 0, 0))));
+  EXPECT_EQ(this->events_.size(), 1u);
 }
 
 }  // namespace esphome::xiaomi_ylyk01yl::testing

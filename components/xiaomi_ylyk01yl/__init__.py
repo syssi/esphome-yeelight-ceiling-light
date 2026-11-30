@@ -3,6 +3,7 @@ import esphome.codegen as cg
 from esphome.components import ble_device_base, sensor, xiaomi_ble
 import esphome.config_validation as cv
 from esphome.const import (
+    CONF_BINDKEY,
     CONF_ID,
     CONF_MAC_ADDRESS,
     CONF_ON_PRESS,
@@ -11,6 +12,7 @@ from esphome.const import (
     ICON_EMPTY,
     UNIT_EMPTY,
 )
+from esphome.core import HexInt
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@syssi"]
@@ -30,7 +32,7 @@ ON_PRESS_ACTIONS = [
 
 xiaomi_ylyk01yl_ns = cg.esphome_ns.namespace("xiaomi_ylyk01yl")
 XiaomiYLYK01YL = xiaomi_ylyk01yl_ns.class_(
-    "XiaomiYLYK01YL", xiaomi_ble.XiaomiDevice, cg.Component
+    "XiaomiYLYK01YL", xiaomi_ble.XiaomiEncryptedDevice, cg.Component
 )
 
 OnPressTrigger = xiaomi_ylyk01yl_ns.class_(
@@ -41,6 +43,24 @@ OnLongPressTrigger = xiaomi_ylyk01yl_ns.class_(
     "OnLongPressTrigger", automation.Trigger.template(cg.uint8)
 )
 
+
+def validate_short_bind_key(value):
+    value = cv.string_strict(value)
+    parts = [value[i : i + 2] for i in range(0, len(value), 2)]
+    if len(parts) != 12:
+        raise cv.Invalid("Bind key must consist of 12 hexadecimal numbers")
+    parts_int = []
+    if any(len(part) != 2 for part in parts):
+        raise cv.Invalid("Bind key must be format XX")
+    for part in parts:
+        try:
+            parts_int.append(int(part, 16))
+        except ValueError as err:
+            raise cv.Invalid("Bind key must be hex values from 00 to FF") from err
+
+    return "".join(f"{part:02X}" for part in parts_int)
+
+
 # pylint: disable=too-many-function-args
 CONFIG_SCHEMA = cv.All(
     ble_device_base.rename_legacy_hub_id("xiaomi_ylyk01yl"),
@@ -48,6 +68,8 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(XiaomiYLYK01YL),
             cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
+            # Some remotes encrypt their frames with a beacon key, others broadcast them in plain text
+            cv.Optional(CONF_BINDKEY): validate_short_bind_key,
             cv.Optional(CONF_LAST_BUTTON_PRESSED): sensor.sensor_schema(
                 unit_of_measurement=UNIT_EMPTY,
                 icon=ICON_EMPTY,
@@ -78,7 +100,13 @@ async def to_code(config: ConfigType) -> None:
     await cg.register_component(var, config)
     await ble_device_base.register_ble_device(var, config)
 
-    xiaomi_ble.setup_xiaomi_device(var, config)
+    cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
+    if CONF_BINDKEY in config:
+        # MiBeacon V4/V5 frames are encrypted with the 12 byte bindkey padded with 0xFF to 16 bytes
+        bindkey = bytes.fromhex(config[CONF_BINDKEY]) + b"\xff" * 4
+        cg.add(
+            var.set_bindkey(cg.ArrayInitializer(*(HexInt(byte) for byte in bindkey)))
+        )
 
     if CONF_LAST_BUTTON_PRESSED in config:
         sens = await sensor.new_sensor(config[CONF_LAST_BUTTON_PRESSED])
