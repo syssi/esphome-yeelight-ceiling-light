@@ -1,6 +1,8 @@
 #include "xiaomi_ylyk01yl.h"
 #include "esphome/core/log.h"
 
+#include <cstring>
+
 namespace esphome::xiaomi_ylyk01yl {
 
 ESPHOME_LOG_TAG(TAG, "xiaomi_ylyk01yl");
@@ -47,6 +49,18 @@ bool XiaomiYLYK01YL::parse_device(const ble_device_base::ESPBTDevice &device) {
     }
   }
   return this->parse_xiaomi_device_(device, nullptr);
+}
+
+void XiaomiYLYK01YL::set_remote(uint64_t address, const uint8_t *beacon_key) {
+  this->address_ = address;
+  memset(this->bindkey_, 0, sizeof(this->bindkey_));
+  if (beacon_key != nullptr) {
+    // Padded with 0xFF like the code generator does, so V4/V5 frames decrypt as well
+    memcpy(this->bindkey_, beacon_key, 12);
+    memset(this->bindkey_ + 12, 0xFF, sizeof(this->bindkey_) - 12);
+  }
+  this->last_frame_count_.reset();
+  this->warned_missing_bindkey_ = false;
 }
 
 void XiaomiYLYK01YL::publish_result(const xiaomi_ble::XiaomiParseResult &res) {

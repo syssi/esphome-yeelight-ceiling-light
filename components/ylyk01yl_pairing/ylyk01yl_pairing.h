@@ -1,0 +1,84 @@
+#pragma once
+
+#include "esphome/components/ble_client/ble_client.h"
+#include "esphome/components/ble_device_base/ble_device.h"
+#include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/components/xiaomi_ylyk01yl/xiaomi_ylyk01yl.h"
+#include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
+
+#ifdef USE_ESP32
+
+namespace esphome::ylyk01yl_pairing {
+
+enum class PairingState : uint8_t {
+  IDLE,
+  SEARCHING,       // waiting for the solicited (pairing) beacon of a remote
+  CONNECTING,      // the BLE client connects as soon as the remote advertises again
+  INIT_SENT,       // MI_KEY1 written to the auth init characteristic
+  NOTIFY_PENDING,  // enabling notifications on the auth characteristic
+  TOKEN_SENT,      // encrypted token written, waiting for the remote's answer
+  KEY_SENT,        // MI_KEY2 written, the beacon key is read next
+  READING_KEY,
+};
+
+/// Pairs a Yeelight YLYK01YL remote on request: reads its beacon key with the Mi "register" handshake
+/// of ble_monitor's get_beacon_key.py, stores address and key in flash and hands them to the remote component.
+class Ylyk01ylPairing : public Component,
+                        public ble_client::BLEClientNode,
+                        public ble_device_base::ESPBTDeviceListener {
+ public:
+  void setup() override;
+  void loop() override;
+  void dump_config() override;
+  float get_setup_priority() const override { return setup_priority::DATA; }
+
+  void set_remote(xiaomi_ylyk01yl::XiaomiYLYK01YL *remote) { this->remote_ = remote; }
+  void set_pairing_timeout(uint32_t timeout) { this->timeout_ = timeout; }
+  void set_status_text_sensor(text_sensor::TextSensor *status) { this->status_ = status; }
+  void set_remote_mac_text_sensor(text_sensor::TextSensor *remote_mac) { this->remote_mac_ = remote_mac; }
+
+  /// Listens for a remote in pairing mode (OFF + M held) until it is paired or the timeout expires.
+  void start_pairing();
+  /// Forgets the paired remote.
+  void forget();
+  bool is_pairing() const { return this->state_ != PairingState::IDLE; }
+
+  bool parse_device(const ble_device_base::ESPBTDevice &device) override;
+  void gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
+                           esp_ble_gattc_cb_param_t *param) override;
+
+ protected:
+  struct StoredRemote {
+    uint64_t address;
+    uint8_t beacon_key[12];
+  } __attribute__((packed));
+
+  bool find_handles_(esp_gatt_if_t gattc_if);
+  void write_(uint16_t handle, const uint8_t *data, uint16_t len);
+  void finish_(const uint8_t *beacon_key);
+  void fail_(const char *message);
+  void stop_client_();
+  void publish_status_(const char *status);
+  void publish_remote_mac_(uint64_t address);
+
+  xiaomi_ylyk01yl::XiaomiYLYK01YL *remote_{nullptr};
+  text_sensor::TextSensor *status_{nullptr};
+  text_sensor::TextSensor *remote_mac_{nullptr};
+  ESPPreferenceObject pref_;
+
+  uint32_t timeout_{60000};
+  uint32_t started_{0};
+  uint64_t candidate_{0};
+  uint16_t product_id_{0};
+  uint16_t handle_auth_{0};
+  uint16_t handle_auth_init_{0};
+  uint16_t handle_beacon_key_{0};
+  uint8_t auth_write_acks_{0};
+  uint8_t token_[12]{};
+  PairingState state_{PairingState::IDLE};
+};
+
+}  // namespace esphome::ylyk01yl_pairing
+
+#endif  // USE_ESP32

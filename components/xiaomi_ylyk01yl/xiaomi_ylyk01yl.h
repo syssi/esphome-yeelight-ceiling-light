@@ -23,6 +23,10 @@ class XiaomiYLYK01YL final : public Component, public xiaomi_ble::XiaomiEncrypte
   void set_keycode(sensor::Sensor *keycode) { keycode_ = keycode; }
   void add_on_receive_callback(std::function<void(uint8_t, bool)> &&callback);
   bool parse_device(const ble_device_base::ESPBTDevice &device) override;
+  /// Switches to another remote at runtime: its address and 12 byte beacon key (nullptr for a plain remote).
+  /// An address of 0 forgets the remote.
+  void set_remote(uint64_t address, const uint8_t *beacon_key);
+  uint64_t get_address() const { return this->address_; }
 
  protected:
   bool decrypt_payload(uint8_t *raw, size_t size, const uint8_t *bindkey) override;

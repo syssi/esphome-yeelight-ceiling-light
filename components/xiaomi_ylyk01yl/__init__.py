@@ -67,7 +67,8 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(XiaomiYLYK01YL),
-            cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
+            # Optional when the remote is paired at runtime by ylyk01yl_pairing
+            cv.Optional(CONF_MAC_ADDRESS): cv.mac_address,
             # Some remotes encrypt their frames with a beacon key, others broadcast them in plain text
             cv.Optional(CONF_BINDKEY): validate_short_bind_key,
             cv.Optional(CONF_LAST_BUTTON_PRESSED): sensor.sensor_schema(
@@ -100,7 +101,8 @@ async def to_code(config: ConfigType) -> None:
     await cg.register_component(var, config)
     await ble_device_base.register_ble_device(var, config)
 
-    cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
+    if CONF_MAC_ADDRESS in config:
+        cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
     if CONF_BINDKEY in config:
         # MiBeacon V4/V5 frames are encrypted with the 12 byte bindkey padded with 0xFF to 16 bytes
         bindkey = bytes.fromhex(config[CONF_BINDKEY]) + b"\xff" * 4

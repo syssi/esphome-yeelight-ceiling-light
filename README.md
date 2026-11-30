@@ -199,6 +199,55 @@ status LED rather than driving it.
   - Color temperature (2700K-6500K)
 
 
+## Bluetooth remote YLYK01YL
+
+Remotes broadcasting plain frames only need their MAC address, see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` too.
+
+Instead of configuring address and key, the lamp can pair the remote itself:
+
+```yaml
+esp32:
+  framework:
+    type: esp-idf
+    # ESP-IDF 5.5.6 fails the GATT service discovery of some remotes (status 129), 5.5.5 works
+    version: 5.5.5
+
+ble_client:
+  - id: pairing_client
+    mac_address: "00:00:00:00:00:00"
+    auto_connect: false
+
+xiaomi_ylyk01yl:
+  id: remote
+  on_press:
+    - keycode: 0
+      then:
+        - light.turn_on: ceiling_light
+
+ylyk01yl_pairing:
+  id: remote_pairing
+  ble_client_id: pairing_client
+  remote_id: remote
+  timeout: 60s
+  status:
+    name: "Remote pairing status"
+  remote_mac:
+    name: "Remote MAC"
+
+button:
+  - platform: template
+    name: "Pair remote"
+    on_press:
+      - lambda: id(remote_pairing).start_pairing();
+  - platform: template
+    name: "Forget remote"
+    entity_category: config
+    on_press:
+      - lambda: id(remote_pairing).forget();
+```
+
+Press "Pair remote" and hold OFF + M on the remote until its LED blinks. The lamp listens for a remote in pairing mode only after the button press, so other lamps in range keep their remotes. Address and beacon key are stored in flash.
+
 ## Known bugs
 
 Bootloop when BLE Tracker configured. Luckily ESPHome goes into safe mode after 10 unsuccessful boot attempts by default. So the device can be flashed OTA nevertheless.
