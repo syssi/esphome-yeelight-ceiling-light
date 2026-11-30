@@ -13,6 +13,7 @@ from esphome.const import (
     UNIT_EMPTY,
 )
 from esphome.core import HexInt
+import esphome.final_validate as fv
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@syssi"]
@@ -67,7 +68,7 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(XiaomiYLYK01YL),
-            # Optional when the remote is paired at runtime by ylyk01yl_pairing
+            # Required unless the remote is paired at runtime by yeelight_ble_pairing
             cv.Optional(CONF_MAC_ADDRESS): cv.mac_address,
             # Some remotes encrypt their frames with a beacon key, others broadcast them in plain text
             cv.Optional(CONF_BINDKEY): validate_short_bind_key,
@@ -94,6 +95,19 @@ CONFIG_SCHEMA = cv.All(
     .extend(cv.COMPONENT_SCHEMA)
     .extend(ble_device_base.BLE_DEVICE_SCHEMA),
 )
+
+
+def _final_validate(config: ConfigType) -> ConfigType:
+    if CONF_MAC_ADDRESS not in config and not xiaomi_ble.is_paired_at_runtime(
+        fv.full_config.get(), config[CONF_ID]
+    ):
+        raise cv.Invalid(
+            f"'{CONF_MAC_ADDRESS}' is required unless the remote is paired by yeelight_ble_pairing"
+        )
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate
 
 
 async def to_code(config: ConfigType) -> None:

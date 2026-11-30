@@ -13,6 +13,9 @@ static const uint8_t KEYCODE_LONG_PRESS = 1;
 static const uint8_t ACTION_TYPE_PRESS = 3;
 static const uint8_t ACTION_TYPE_ROTATE = 4;
 
+/// YLKG07YL and YLKG08YL
+static constexpr uint16_t PRODUCT_ID_YLKG07YL = 0x03B6;
+
 class XiaomiYLKG07YL final : public Component, public xiaomi_ble::XiaomiEncryptedDevice {
  public:
   void dump_config() override;
@@ -28,6 +31,7 @@ class XiaomiYLKG07YL final : public Component, public xiaomi_ble::XiaomiEncrypte
   void add_on_press_and_rotate_callback(std::function<void(int)> &&callback) {
     this->press_and_rotate_callback_.add(std::move(callback));
   }
+  bool supports_product_id(uint16_t product_id) const override { return product_id == PRODUCT_ID_YLKG07YL; }
 
  protected:
   bool decrypt_payload(uint8_t *raw, size_t size, const uint8_t *bindkey) override;

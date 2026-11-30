@@ -6,6 +6,11 @@ from esphome.core import HexInt
 from esphome.cpp_generator import MockObj
 from esphome.types import ConfigType
 
+try:
+    from esphome.components.const import CONF_REMOTE_ID
+except ImportError:  # ESPHome releases before the constant moved there
+    CONF_REMOTE_ID = "remote_id"
+
 AUTO_LOAD = ["ble_device_base"]
 DOMAIN = "xiaomi_ble"
 
@@ -15,6 +20,9 @@ XiaomiListener = xiaomi_ble_ns.class_(
 )
 XiaomiDevice = xiaomi_ble_ns.class_("XiaomiDevice", ble_device_base.ESPBTDeviceListener)
 XiaomiEncryptedDevice = xiaomi_ble_ns.class_("XiaomiEncryptedDevice", XiaomiDevice)
+
+# Component that pairs an XiaomiEncryptedDevice at runtime
+PAIRING_DOMAIN = "yeelight_ble_pairing"
 
 CONFIG_SCHEMA = cv.All(
     ble_device_base.rename_legacy_hub_id("xiaomi_ble"),
@@ -37,3 +45,11 @@ def setup_xiaomi_device(var: MockObj, config: ConfigType) -> None:
     if bindkey := config.get(CONF_BINDKEY):
         key = (HexInt(byte) for byte in bytes.fromhex(bindkey))
         cg.add(var.set_bindkey(cg.ArrayInitializer(*key)))
+
+
+def is_paired_at_runtime(full_config: ConfigType, device_id) -> bool:
+    """Whether a pairing block references the XiaomiEncryptedDevice with `device_id`."""
+    confs = full_config.get(PAIRING_DOMAIN, [])
+    if isinstance(confs, dict):
+        confs = [confs]
+    return any(conf.get(CONF_REMOTE_ID) == device_id for conf in confs)

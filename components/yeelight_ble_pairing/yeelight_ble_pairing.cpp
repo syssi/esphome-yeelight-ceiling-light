@@ -1,15 +1,16 @@
-#include "ylyk01yl_pairing.h"
+#include "yeelight_ble_pairing.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
 #ifdef USE_ESP32
 
 #include <cinttypes>
+#include <string>
 #include <cstring>
 
-namespace esphome::ylyk01yl_pairing {
+namespace esphome::yeelight_ble_pairing {
 
-ESPHOME_LOG_TAG(TAG, "ylyk01yl_pairing");
+ESPHOME_LOG_TAG(TAG, "yeelight_ble_pairing");
 
 static constexpr uint16_t SERVICE_UUID = 0xFE95;
 static constexpr uint16_t CHAR_AUTH = 0x0001;
@@ -23,10 +24,10 @@ static constexpr uint8_t MI_KEY2[4] = {0x92, 0xAB, 0x54, 0xFA};
 static constexpr uint16_t FRAME_CONTROL_ENCRYPTED = 0x0008;
 static constexpr uint16_t FRAME_CONTROL_SOLICITED = 0x0200;  // the device asks to be bound (pairing mode)
 
-static constexpr uint16_t PRODUCT_YLYK01YL = 0x0153;
-static constexpr uint16_t PRODUCT_YLYK01YL_FANCL = 0x068E;
-
 static constexpr size_t BEACON_KEY_SIZE = 12;
+/// get_beacon_key.py waits this long for the answer to the token, then continues anyway
+static constexpr uint32_t TOKEN_ANSWER_TIMEOUT_MS = 10000;
+static constexpr const char *TOKEN_ANSWER_TIMEOUT = "token_answer";
 
 /// RC4, the symmetric cipher(key, input) of get_beacon_key.py
 static void rc4(const uint8_t *key, size_t key_len, const uint8_t *in, size_t len, uint8_t *out) {
@@ -56,33 +57,52 @@ static const char *format_address(uint64_t address, char *buf) {
   return format_mac_addr_upper(mac, buf);
 }
 
-void Ylyk01ylPairing::setup() {
-  this->pref_ = global_preferences->make_preference<StoredRemote>(fnv1_hash("ylyk01yl_pairing"), true);
+void YeelightBlePairing::setup() {
+  this->pref_ = global_preferences->make_preference<StoredRemote>(
+      fnv1_hash_extend(fnv1_hash("yeelight_ble_pairing"), this->preference_name_), true);
 
+  const uint64_t configured = this->remote_->get_address();
   StoredRemote stored{};
-  if (this->pref_.load(&stored) && stored.address != 0) {
+  if (!this->pref_.load(&stored)) {
+    // Nothing paired or forgotten yet: the device from YAML, if any
+    if (configured != 0) {
+      this->publish_remote_mac_(configured);
+      this->publish_status_("Configured in YAML");
+    } else {
+      this->publish_remote_mac_(0);
+      this->publish_status_("No remote");
+    }
+    return;
+  }
+
+  // The flash record takes precedence over YAML
+  if (configured != 0) {
+    char addr_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
+    ESP_LOGI(TAG, "Stored pairing overrides mac_address %s and bindkey from YAML",
+             format_address(configured, addr_buf));
+  }
+  if (stored.address != 0) {
     this->remote_->set_remote(stored.address, stored.beacon_key);
     this->publish_remote_mac_(stored.address);
     this->publish_status_("Paired");
-  } else if (this->remote_->get_address() != 0) {
-    this->publish_remote_mac_(this->remote_->get_address());
-    this->publish_status_("Configured in YAML");
   } else {
+    this->remote_->set_remote(0, nullptr);
     this->publish_remote_mac_(0);
     this->publish_status_("No remote");
   }
 }
 
-void Ylyk01ylPairing::dump_config() {
+void YeelightBlePairing::dump_config() {
   ESP_LOGCONFIG(TAG,
-                "YLYK01YL pairing:\n"
+                "Yeelight BLE pairing:\n"
+                "  Preference: %s\n"
                 "  Timeout: %" PRIu32 " ms",
-                this->timeout_);
+                this->preference_name_, this->timeout_);
   LOG_TEXT_SENSOR("  ", "Status", this->status_);
   LOG_TEXT_SENSOR("  ", "Remote MAC", this->remote_mac_);
 }
 
-void Ylyk01ylPairing::loop() {
+void YeelightBlePairing::loop() {
   if (this->state_ == PairingState::IDLE)
     return;
   if (millis() - this->started_ > this->timeout_) {
@@ -90,7 +110,7 @@ void Ylyk01ylPairing::loop() {
   }
 }
 
-void Ylyk01ylPairing::start_pairing() {
+void YeelightBlePairing::start_pairing() {
   if (this->state_ != PairingState::IDLE) {
     ESP_LOGW(TAG, "Pairing already in progress");
     return;
@@ -99,11 +119,12 @@ void Ylyk01ylPairing::start_pairing() {
   this->candidate_ = 0;
   this->auth_write_acks_ = 0;
   this->state_ = PairingState::SEARCHING;
-  ESP_LOGI(TAG, "Pairing started, waiting %" PRIu32 " s for a remote in pairing mode", this->timeout_ / 1000);
-  this->publish_status_("Searching, hold OFF + M on the remote");
+  ESP_LOGI(TAG, "Pairing started, waiting %" PRIu32 " s for a remote in pairing mode. %s", this->timeout_ / 1000,
+           this->remote_->pairing_hint());
+  this->publish_status_((std::string("Searching. ") + this->remote_->pairing_hint()).c_str());
 }
 
-void Ylyk01ylPairing::forget() {
+void YeelightBlePairing::forget() {
   if (this->state_ != PairingState::IDLE)
     this->fail_("Pairing aborted");
   StoredRemote empty{};
@@ -115,7 +136,7 @@ void Ylyk01ylPairing::forget() {
   ESP_LOGI(TAG, "Remote forgotten");
 }
 
-bool Ylyk01ylPairing::parse_device(const ble_device_base::ESPBTDevice &device) {
+bool YeelightBlePairing::parse_device(const ble_device_base::ESPBTDevice &device) {
   // Only listen while pairing was requested, so other lamps don't grab the remote
   if (this->state_ != PairingState::SEARCHING)
     return false;
@@ -130,7 +151,7 @@ bool Ylyk01ylPairing::parse_device(const ble_device_base::ESPBTDevice &device) {
     const uint16_t product_id = raw[2] | (raw[3] << 8);
     if ((frame_control & FRAME_CONTROL_SOLICITED) == 0 || (frame_control & FRAME_CONTROL_ENCRYPTED) != 0)
       continue;
-    if (product_id != PRODUCT_YLYK01YL && product_id != PRODUCT_YLYK01YL_FANCL)
+    if (!this->remote_->supports_product_id(product_id))
       continue;
 
     this->candidate_ = device.address_uint64();
@@ -145,12 +166,14 @@ bool Ylyk01ylPairing::parse_device(const ble_device_base::ESPBTDevice &device) {
     this->parent()->set_remote_addr_type(device.get_address_type());
     this->parent()->set_auto_connect(true);
     this->state_ = PairingState::CONNECTING;
+    // The handshake gets the full timeout, however long the search took
+    this->started_ = millis();
     return true;
   }
   return false;
 }
 
-void Ylyk01ylPairing::write_(uint16_t handle, const uint8_t *data, uint16_t len) {
+void YeelightBlePairing::write_(uint16_t handle, const uint8_t *data, uint16_t len) {
   uint8_t buf[16];
   memcpy(buf, data, len);
   auto status = esp_ble_gattc_write_char(this->parent()->get_gattc_if(), this->parent()->get_conn_id(), handle, len,
@@ -161,8 +184,8 @@ void Ylyk01ylPairing::write_(uint16_t handle, const uint8_t *data, uint16_t len)
   }
 }
 
-void Ylyk01ylPairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
-                                          esp_ble_gattc_cb_param_t *param) {
+void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
+                                             esp_ble_gattc_cb_param_t *param) {
   if (this->state_ == PairingState::IDLE || this->state_ == PairingState::SEARCHING)
     return;
 
@@ -239,6 +262,13 @@ void Ylyk01ylPairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
       rc4(mix_a, sizeof(mix_a), this->token_, sizeof(this->token_), encrypted);
       this->state_ = PairingState::TOKEN_SENT;
       this->write_(this->handle_auth_, encrypted, sizeof(encrypted));
+      // Like get_beacon_key.py: continue without the answer when it doesn't arrive
+      this->set_timeout(TOKEN_ANSWER_TIMEOUT, TOKEN_ANSWER_TIMEOUT_MS, [this]() {
+        if (this->state_ != PairingState::TOKEN_SENT)
+          return;
+        ESP_LOGW(TAG, "No answer to the token, continuing anyway");
+        this->send_key2_();
+      });
       break;
     }
 
@@ -252,6 +282,7 @@ void Ylyk01ylPairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
                                 pid_lo,         mac_byte(a, 4), mac_byte(a, 5), mac_byte(a, 1)};
       const uint8_t mix_b[8] = {mac_byte(a, 0), mac_byte(a, 2), mac_byte(a, 5), pid_hi,
                                 mac_byte(a, 4), mac_byte(a, 0), mac_byte(a, 5), pid_lo};
+      this->cancel_timeout(TOKEN_ANSWER_TIMEOUT);
       if (param->notify.value_len == sizeof(this->token_)) {
         uint8_t tmp[sizeof(this->token_)], check[sizeof(this->token_)];
         rc4(mix_a, sizeof(mix_a), param->notify.value, param->notify.value_len, tmp);
@@ -260,10 +291,7 @@ void Ylyk01ylPairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
           ESP_LOGW(TAG, "The remote's answer does not match the token, continuing anyway");
         }
       }
-      uint8_t key2[sizeof(MI_KEY2)];
-      rc4(this->token_, sizeof(this->token_), MI_KEY2, sizeof(MI_KEY2), key2);
-      this->state_ = PairingState::KEY_SENT;
-      this->write_(this->handle_auth_, key2, sizeof(key2));
+      this->send_key2_();
       break;
     }
 
@@ -292,8 +320,15 @@ void Ylyk01ylPairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
   }
 }
 
+void YeelightBlePairing::send_key2_() {
+  uint8_t key2[sizeof(MI_KEY2)];
+  rc4(this->token_, sizeof(this->token_), MI_KEY2, sizeof(MI_KEY2), key2);
+  this->state_ = PairingState::KEY_SENT;
+  this->write_(this->handle_auth_, key2, sizeof(key2));
+}
+
 /// Looks the characteristics up in the GATT cache of ESP-IDF and logs what the remote offers.
-bool Ylyk01ylPairing::find_handles_(esp_gatt_if_t gattc_if) {
+bool YeelightBlePairing::find_handles_(esp_gatt_if_t gattc_if) {
   const uint16_t conn_id = this->parent()->get_conn_id();
   uint16_t start = 0x0001;
   uint16_t end = 0xFFFF;
@@ -348,7 +383,7 @@ bool Ylyk01ylPairing::find_handles_(esp_gatt_if_t gattc_if) {
   return ok;
 }
 
-void Ylyk01ylPairing::finish_(const uint8_t *beacon_key) {
+void YeelightBlePairing::finish_(const uint8_t *beacon_key) {
   StoredRemote stored{};
   stored.address = this->candidate_;
   memcpy(stored.beacon_key, beacon_key, BEACON_KEY_SIZE);
@@ -357,6 +392,7 @@ void Ylyk01ylPairing::finish_(const uint8_t *beacon_key) {
 
   this->remote_->set_remote(this->candidate_, beacon_key);
   this->state_ = PairingState::IDLE;
+  this->cancel_timeout(TOKEN_ANSWER_TIMEOUT);
   this->stop_client_();
 
   char addr_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
@@ -365,25 +401,26 @@ void Ylyk01ylPairing::finish_(const uint8_t *beacon_key) {
   this->publish_status_("Paired");
 }
 
-void Ylyk01ylPairing::fail_(const char *message) {
+void YeelightBlePairing::fail_(const char *message) {
   ESP_LOGW(TAG, "Pairing failed: %s", message);
   this->state_ = PairingState::IDLE;
+  this->cancel_timeout(TOKEN_ANSWER_TIMEOUT);
   this->stop_client_();
   this->publish_status_(message);
 }
 
-void Ylyk01ylPairing::stop_client_() {
+void YeelightBlePairing::stop_client_() {
   this->parent()->set_auto_connect(false);
   if (this->parent()->state() != esp32_ble_tracker::ClientState::IDLE)
     this->parent()->disconnect();
 }
 
-void Ylyk01ylPairing::publish_status_(const char *status) {
+void YeelightBlePairing::publish_status_(const char *status) {
   if (this->status_ != nullptr)
     this->status_->publish_state(status);
 }
 
-void Ylyk01ylPairing::publish_remote_mac_(uint64_t address) {
+void YeelightBlePairing::publish_remote_mac_(uint64_t address) {
   if (this->remote_mac_ == nullptr)
     return;
   if (address == 0) {
@@ -394,6 +431,6 @@ void Ylyk01ylPairing::publish_remote_mac_(uint64_t address) {
   this->remote_mac_->publish_state(format_address(address, buf));
 }
 
-}  // namespace esphome::ylyk01yl_pairing
+}  // namespace esphome::yeelight_ble_pairing
 
 #endif  // USE_ESP32

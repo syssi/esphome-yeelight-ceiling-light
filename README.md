@@ -199,11 +199,11 @@ status LED rather than driving it.
   - Color temperature (2700K-6500K)
 
 
-## Bluetooth remote YLYK01YL
+## Bluetooth remote YLYK01YL and dimmer YLKG07YL
 
 Remotes broadcasting plain frames only need their MAC address, see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` too.
 
-Instead of configuring address and key, the lamp can pair the remote itself:
+Instead of configuring address and key, the lamp can pair the remote (`xiaomi_ylyk01yl`) or the dimmer (`xiaomi_ylkg07yl`) itself. `mac_address` and `bindkey` are optional then:
 
 ```yaml
 esp32:
@@ -224,7 +224,7 @@ xiaomi_ylyk01yl:
       then:
         - light.turn_on: ceiling_light
 
-ylyk01yl_pairing:
+yeelight_ble_pairing:
   id: remote_pairing
   ble_client_id: pairing_client
   remote_id: remote
@@ -246,7 +246,9 @@ button:
       - lambda: id(remote_pairing).forget();
 ```
 
-Press "Pair remote" and hold OFF + M on the remote until its LED blinks. The lamp listens for a remote in pairing mode only after the button press, so other lamps in range keep their remotes. Address and beacon key are stored in flash.
+Press "Pair remote" and hold OFF + M on the remote until its LED blinks. The lamp listens for a remote in pairing mode only after the button press, so other lamps in range keep their remotes. Pairing the dimmer works the same way, but has not been tested with real hardware yet.
+
+Address and beacon key are stored in flash, one record per `yeelight_ble_pairing` id. The record takes precedence over `mac_address` and `bindkey` from YAML: a paired device replaces the configured one, and after "Forget remote" no device is used, also after a reboot, until another one is paired. Changing the `id` of the pairing block starts with a fresh record and the YAML values again.
 
 ## Known bugs
 

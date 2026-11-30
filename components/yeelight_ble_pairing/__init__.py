@@ -1,30 +1,32 @@
 import esphome.codegen as cg
-from esphome.components import ble_client, ble_device_base, text_sensor, xiaomi_ylyk01yl
-from esphome.components.const import CONF_REMOTE_ID
+from esphome.components import ble_client, ble_device_base, text_sensor, xiaomi_ble
+from esphome.components.xiaomi_ble import CONF_REMOTE_ID
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_STATUS, CONF_TIMEOUT
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@syssi"]
-DEPENDENCIES = ["ble_client", "xiaomi_ylyk01yl"]
+DEPENDENCIES = ["ble_client", "xiaomi_ble"]
 AUTO_LOAD = ["text_sensor"]
-DOMAIN = "ylyk01yl_pairing"
+DOMAIN = "yeelight_ble_pairing"
+MULTI_CONF = True
 
 CONF_REMOTE_MAC = "remote_mac"
 
-ylyk01yl_pairing_ns = cg.esphome_ns.namespace("ylyk01yl_pairing")
-Ylyk01ylPairing = ylyk01yl_pairing_ns.class_(
-    "Ylyk01ylPairing",
+yeelight_ble_pairing_ns = cg.esphome_ns.namespace("yeelight_ble_pairing")
+YeelightBlePairing = yeelight_ble_pairing_ns.class_(
+    "YeelightBlePairing",
     cg.Component,
     ble_client.BLEClientNode,
     ble_device_base.ESPBTDeviceListener,
 )
 
+
 CONFIG_SCHEMA = (
     cv.Schema(
         {
-            cv.GenerateID(): cv.declare_id(Ylyk01ylPairing),
-            cv.Required(CONF_REMOTE_ID): cv.use_id(xiaomi_ylyk01yl.XiaomiYLYK01YL),
+            cv.GenerateID(): cv.declare_id(YeelightBlePairing),
+            cv.Required(CONF_REMOTE_ID): cv.use_id(xiaomi_ble.XiaomiEncryptedDevice),
             cv.Optional(
                 CONF_TIMEOUT, default="60s"
             ): cv.positive_time_period_milliseconds,
@@ -48,6 +50,8 @@ async def to_code(config: ConfigType) -> None:
 
     remote = await cg.get_variable(config[CONF_REMOTE_ID])
     cg.add(var.set_remote(remote))
+    # Each pairing block keeps its own flash record, keyed by its id
+    cg.add(var.set_preference_name(str(config[CONF_ID])))
     cg.add(var.set_pairing_timeout(config[CONF_TIMEOUT]))
 
     if CONF_STATUS in config:

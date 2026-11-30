@@ -532,7 +532,47 @@ bool XiaomiDevice::parse_xiaomi_device_(const ble_device_base::ESPBTDevice &devi
   return success;
 }
 
+bool XiaomiEncryptedDevice::parse_device(const ble_device_base::ESPBTDevice &device) {
+  if (this->has_bindkey_())
+    return this->parse_xiaomi_device_(device, this->bindkey_);
+
+  // Without a bindkey encrypted frames are dropped. Tell the user once instead of failing silently.
+  if (!this->warned_missing_bindkey_ && this->address_ != 0 && device.address_uint64() == this->address_) {
+    for (const auto &service_data : device.get_service_datas()) {
+      if (service_data.uuid.contains(0x95, 0xFE) && !service_data.data.empty() && (service_data.data[0] & 0x08)) {
+        ESP_LOGW(TAG, "Device sends encrypted frames, please configure or pair its bindkey (beacon key)");
+        this->warned_missing_bindkey_ = true;
+        break;
+      }
+    }
+  }
+  return this->parse_xiaomi_device_(device, nullptr);
+}
+
+void XiaomiEncryptedDevice::set_remote(uint64_t address, const uint8_t *beacon_key) {
+  this->address_ = address;
+  memset(this->bindkey_, 0, sizeof(this->bindkey_));
+  if (beacon_key != nullptr) {
+    memcpy(this->bindkey_, beacon_key, 12);
+    memset(this->bindkey_ + 12, 0xFF, sizeof(this->bindkey_) - 12);
+  }
+  this->last_frame_count_.reset();
+  this->warned_missing_bindkey_ = false;
+}
+
+bool XiaomiEncryptedDevice::has_bindkey_() const {
+  for (uint8_t byte : this->bindkey_) {
+    if (byte != 0)
+      return true;
+  }
+  return false;
+}
+
 void XiaomiEncryptedDevice::dump_bindkey_(const char *tag) const {
+  if (!this->has_bindkey_()) {
+    ESP_LOGCONFIG(tag, "  Bindkey: not set");
+    return;
+  }
   char bindkey_hex[format_hex_pretty_size(sizeof(this->bindkey_))];
   ESP_LOGCONFIG(tag, "  Bindkey: %s", format_hex_pretty_to(bindkey_hex, this->bindkey_, sizeof(this->bindkey_), '.'));
 }

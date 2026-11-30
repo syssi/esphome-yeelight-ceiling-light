@@ -7,6 +7,9 @@ ESPHOME_LOG_TAG(TAG, "xiaomi_ylkg07yl");
 
 void XiaomiYLKG07YL::dump_config() {
   ESP_LOGCONFIG(TAG, "Xiaomi YLKG07YL");
+  if (this->address_ == 0) {
+    ESP_LOGW(TAG, "  No MAC address, pair the dimmer");
+  }
   this->dump_bindkey_(TAG);
   LOG_SENSOR("  ", "Keycode", this->keycode_sensor_);
   LOG_SENSOR("  ", "Encoder value", this->encoder_value_sensor_);
