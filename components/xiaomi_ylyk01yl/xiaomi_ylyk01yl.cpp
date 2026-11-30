@@ -7,7 +7,11 @@ ESPHOME_LOG_TAG(TAG, "xiaomi_ylyk01yl");
 
 void XiaomiYLYK01YL::dump_config() {
   ESP_LOGCONFIG(TAG, "Xiaomi YLYK01YL");
-  this->dump_bindkey_(TAG);
+  if (this->has_bindkey_()) {
+    this->dump_bindkey_(TAG);
+  } else {
+    ESP_LOGCONFIG(TAG, "  Bindkey: not set");
+  }
   LOG_SENSOR("  ", "Keycode", this->keycode_);
 }
 
