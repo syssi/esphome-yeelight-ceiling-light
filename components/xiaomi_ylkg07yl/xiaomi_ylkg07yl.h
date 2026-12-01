@@ -32,6 +32,10 @@ class XiaomiYLKG07YL final : public Component, public xiaomi_ble::XiaomiEncrypte
     this->press_and_rotate_callback_.add(std::move(callback));
   }
   bool supports_product_id(uint16_t product_id) const override { return product_id == PRODUCT_ID_YLKG07YL; }
+  // Holding the knob only sends long press frames; the dimmer does not accept connections then
+  const char *pairing_hint() const override {
+    return "Press the pairing button on the top of the dimmer housing, not the knob";
+  }
 
  protected:
   bool decrypt_payload(uint8_t *raw, size_t size, const uint8_t *bindkey) override;

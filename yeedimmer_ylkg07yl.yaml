@@ -40,7 +40,14 @@ esp32_ble_tracker:
     duration: 1min
     active: false
 
+ble_client:
+  - id: pairing_client
+    mac_address: "00:00:00:00:00:00"
+    auto_connect: false
+
 xiaomi_ylkg07yl:
+  id: dimmer
+  # Optional if the dimmer gets paired by yeelight_ble_pairing below
   mac_address: "F8:24:41:C4:7B:BC"
   bindkey: "ef3afd53f5c7853a080a3d52"
   keycode:
@@ -85,3 +92,26 @@ xiaomi_ylkg07yl:
   on_press_and_rotate:
     then:
       - logger.log: "Button press and rotate"
+
+# Pair the dimmer at runtime: press "Pair dimmer" and then the pairing button on the
+# top of the dimmer housing, not the knob. Address and beacon key are stored in flash.
+yeelight_ble_pairing:
+  id: dimmer_pairing
+  ble_client_id: pairing_client
+  remote_id: dimmer
+  timeout: 60s
+  status:
+    name: "Dimmer pairing status"
+  remote_mac:
+    name: "Dimmer MAC"
+
+button:
+  - platform: template
+    name: "Pair dimmer"
+    on_press:
+      - lambda: id(dimmer_pairing).start_pairing();
+  - platform: template
+    name: "Forget dimmer"
+    entity_category: config
+    on_press:
+      - lambda: id(dimmer_pairing).forget();
