@@ -82,6 +82,7 @@ class YeelightBlePairing : public Component,
   uint16_t handle_auth_{0};
   uint16_t handle_auth_init_{0};
   uint16_t handle_beacon_key_{0};
+  bool fixed_handles_{false};
   uint8_t auth_write_acks_{0};
   uint8_t token_[12]{};
   PairingState state_{PairingState::IDLE};

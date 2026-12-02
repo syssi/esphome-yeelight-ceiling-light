@@ -17,6 +17,13 @@ static constexpr uint16_t CHAR_AUTH = 0x0001;
 static constexpr uint16_t CHAR_AUTH_INIT = 0x0010;
 static constexpr uint16_t CHAR_BEACON_KEY = 0x0014;
 
+// Value handles get_beacon_key.py uses without discovery, the same on every remote it supports. A fallback for
+// ESP-IDF releases which reject the discovery responses of these remotes (5.5.6 and later).
+static constexpr uint16_t FIXED_HANDLE_AUTH = 0x0003;
+static constexpr uint16_t FIXED_HANDLE_AUTH_CCCD = 0x0004;
+static constexpr uint16_t FIXED_HANDLE_AUTH_INIT = 0x0013;
+static constexpr uint16_t FIXED_HANDLE_BEACON_KEY = 0x0019;
+
 // Mi "register" handshake, see get_beacon_key.py of custom-components/ble_monitor
 static constexpr uint8_t MI_KEY1[4] = {0x90, 0xCA, 0x85, 0xDE};
 static constexpr uint8_t MI_KEY2[4] = {0x92, 0xAB, 0x54, 0xFA};
@@ -205,11 +212,14 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
       // otherwise the client releases them and enabling notifications is skipped.
       this->node_state = esp32_ble_tracker::ClientState::CONNECTED;
       ESP_LOGD(TAG, "Service discovery finished, status %d", param->search_cmpl.status);
-      if (!this->find_handles_(gattc_if)) {
-        // ESP-IDF 5.5.6 fails the discovery of some remotes (status 129), 5.5.5 works
-        ESP_LOGW(TAG, "Xiaomi service not found, discovery status %d", param->search_cmpl.status);
-        this->fail_("Xiaomi service FE95 not found");
-        break;
+      this->fixed_handles_ = !this->find_handles_(gattc_if);
+      if (this->fixed_handles_) {
+        // ESP-IDF 5.5.6 rejects the discovery responses of these remotes and drops the GATT cache
+        ESP_LOGW(TAG, "Xiaomi service not discovered (status %d), using the handles of get_beacon_key.py",
+                 param->search_cmpl.status);
+        this->handle_auth_ = FIXED_HANDLE_AUTH;
+        this->handle_auth_init_ = FIXED_HANDLE_AUTH_INIT;
+        this->handle_beacon_key_ = FIXED_HANDLE_BEACON_KEY;
       }
 
       for (auto &byte : this->token_)
@@ -230,8 +240,19 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
       }
       if (param->write.handle == this->handle_auth_init_ && this->state_ == PairingState::INIT_SENT) {
         this->state_ = PairingState::NOTIFY_PENDING;
-        if (this->parent()->register_for_notify(this->handle_auth_) != ESP_OK)
+        if (this->parent()->register_for_notify(this->handle_auth_) != ESP_OK) {
           this->fail_("Enabling notifications failed");
+          break;
+        }
+        if (this->fixed_handles_) {
+          // Without a GATT cache the BLE client cannot find the descriptor, so enable notifications directly
+          uint8_t notify_on[2] = {0x01, 0x00};
+          auto status = esp_ble_gattc_write_char_descr(this->parent()->get_gattc_if(), this->parent()->get_conn_id(),
+                                                       FIXED_HANDLE_AUTH_CCCD, sizeof(notify_on), notify_on,
+                                                       ESP_GATT_WRITE_TYPE_RSP, ESP_GATT_AUTH_REQ_NONE);
+          if (status != ESP_OK)
+            this->fail_("Enabling notifications failed");
+        }
       } else if (param->write.handle == this->handle_auth_) {
         // First acknowledgement: the token, second: MI_KEY2. Only after the second the key can be read.
         this->auth_write_acks_++;
