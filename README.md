@@ -242,7 +242,11 @@ button:
 
 Press "Pair remote" and hold OFF + M on the remote until its LED blinks. The lamp listens for a remote in pairing mode only after the button press, so other lamps in range keep their remotes. Pairing the dimmer works the same way: press its pairing button on the top of the housing, not the knob. Holding the knob only sends long press events, and the dimmer does not accept connections then.
 
-Address and beacon key are stored in flash, one record per `yeelight_ble_pairing` id. The record takes precedence over `mac_address` and `bindkey` from YAML: a paired device replaces the configured one, and after "Forget remote" no device is used, also after a reboot, until another one is paired. Changing the `id` of the pairing block starts with a fresh record and the YAML values again.
+Address and beacon key are stored in flash, one record per `yeelight_ble_pairing` id. The record takes precedence over `mac_address` and `bindkey` from YAML: a paired device replaces the configured one, and after "Forget remote" no device is used, also after a reboot, until another one is paired. Changing the `id` of the pairing block starts with a fresh record and the YAML values again. A record of another device type, for example after pointing `remote_id` at the dimmer, is ignored.
+
+With ESP-IDF 5.5.6 and later the GATT service discovery of these remotes fails (status 129). Pairing then uses the fixed handles of `get_beacon_key.py`, and the BLE client logs a harmless warning about `esp_ble_gattc_get_descr_by_char_handle`, because it cannot find the notification descriptor without a discovered service. The pairing component enables notifications itself.
+
+Several pairing blocks can share one `ble_client`, like the remote and the dimmer in the examples. Only one of them pairs at a time: while one is pairing, the others report "BLE client busy".
 
 ## Known bugs
 

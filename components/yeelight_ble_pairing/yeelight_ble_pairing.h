@@ -7,6 +7,8 @@
 #include "esphome/core/component.h"
 #include "esphome/core/preferences.h"
 
+#include <vector>
+
 #ifdef USE_ESP32
 
 namespace esphome::yeelight_ble_pairing {
@@ -32,7 +34,6 @@ class YeelightBlePairing : public Component,
                            public ble_device_base::ESPBTDeviceListener {
  public:
   void setup() override;
-  void loop() override;
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
 
@@ -58,8 +59,11 @@ class YeelightBlePairing : public Component,
   struct StoredRemote {
     uint64_t address;
     uint8_t beacon_key[12];
+    uint16_t product_id;  // a record of another device type is ignored
   } __attribute__((packed));
 
+  /// Whether another pairing block uses the same BLE client and is pairing right now.
+  bool client_used_by_other_();
   bool find_handles_(esp_gatt_if_t gattc_if);
   void write_(uint16_t handle, const uint8_t *data, uint16_t len);
   void send_key2_();
@@ -76,7 +80,6 @@ class YeelightBlePairing : public Component,
   ESPPreferenceObject pref_;
 
   uint32_t timeout_{60000};
-  uint32_t started_{0};
   uint64_t candidate_{0};
   uint16_t product_id_{0};
   uint16_t handle_auth_{0};
@@ -86,6 +89,9 @@ class YeelightBlePairing : public Component,
   uint8_t auth_write_acks_{0};
   uint8_t token_[12]{};
   PairingState state_{PairingState::IDLE};
+
+  /// All pairing blocks, so blocks sharing a BLE client don't pair at the same time.
+  static std::vector<YeelightBlePairing *> instances_;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 };
 
 }  // namespace esphome::yeelight_ble_pairing
