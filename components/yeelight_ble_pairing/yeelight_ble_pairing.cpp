@@ -18,7 +18,8 @@ static constexpr uint16_t CHAR_AUTH_INIT = 0x0010;
 static constexpr uint16_t CHAR_BEACON_KEY = 0x0014;
 
 // Value handles get_beacon_key.py uses without discovery, the same on every remote it supports. A fallback for
-// ESP-IDF releases which reject the discovery responses of these remotes (5.5.6 and later).
+// ESP-IDF releases which reject the discovery responses of these remotes (5.5.6 and later, the stricter handle
+// checks are in 6.x as well).
 static constexpr uint16_t FIXED_HANDLE_AUTH = 0x0003;
 static constexpr uint16_t FIXED_HANDLE_AUTH_CCCD = 0x0004;
 static constexpr uint16_t FIXED_HANDLE_AUTH_INIT = 0x0013;

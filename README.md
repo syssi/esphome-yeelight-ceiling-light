@@ -206,12 +206,6 @@ Remotes broadcasting plain frames only need their MAC address, see `yeerc_ylyk01
 Instead of configuring address and key, the lamp can pair the remote (`xiaomi_ylyk01yl`) or the dimmer (`xiaomi_ylkg07yl`) itself. `mac_address` and `bindkey` are optional then:
 
 ```yaml
-esp32:
-  framework:
-    type: esp-idf
-    # ESP-IDF 5.5.6 fails the GATT service discovery of some remotes (status 129), 5.5.5 works
-    version: 5.5.5
-
 ble_client:
   - id: pairing_client
     mac_address: "00:00:00:00:00:00"
