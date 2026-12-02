@@ -38,7 +38,7 @@ static constexpr const char *TOKEN_ANSWER_TIMEOUT = "token_answer";
 static constexpr const char *PAIRING_DEADLINE = "pairing_deadline";
 
 std::vector<YeelightBlePairing *>
-    YeelightBlePairing::instances_;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+    YeelightBlePairing::instances;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 /// RC4, the symmetric cipher(key, input) of get_beacon_key.py
 static void rc4(const uint8_t *key, size_t key_len, const uint8_t *in, size_t len, uint8_t *out) {
@@ -69,7 +69,7 @@ static const char *format_address(uint64_t address, char *buf) {
 }
 
 void YeelightBlePairing::setup() {
-  instances_.push_back(this);
+  instances.push_back(this);
   this->pref_ = global_preferences->make_preference<StoredRemote>(
       fnv1_hash_extend(fnv1_hash("yeelight_ble_pairing"), this->preference_name_), true);
 
@@ -142,7 +142,7 @@ void YeelightBlePairing::start_pairing() {
 }
 
 bool YeelightBlePairing::client_used_by_other_() {
-  for (auto *other : instances_) {
+  for (auto *other : instances) {
     if (other != this && other->parent() == this->parent() && other->is_pairing())
       return true;
   }

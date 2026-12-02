@@ -91,7 +91,7 @@ class YeelightBlePairing : public Component,
   PairingState state_{PairingState::IDLE};
 
   /// All pairing blocks, so blocks sharing a BLE client don't pair at the same time.
-  static std::vector<YeelightBlePairing *> instances_;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+  static std::vector<YeelightBlePairing *> instances;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 };
 
 }  // namespace esphome::yeelight_ble_pairing
