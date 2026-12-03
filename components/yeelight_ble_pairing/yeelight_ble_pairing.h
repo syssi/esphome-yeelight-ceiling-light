@@ -25,8 +25,8 @@ enum class PairingState : uint8_t {
   READING_KEY,
 };
 
-/// Pairs a Yeelight Bluetooth remote or dimmer on request: reads its beacon key with the Mi "register" handshake
-/// of ble_monitor's get_beacon_key.py, stores address and key in flash and hands them to the device component.
+/// Pairs a Yeelight Bluetooth remote or dimmer on request: reads its beacon key with the Mi "register" handshake,
+/// stores address and key in flash and hands them to the device component.
 ///
 /// A record in flash takes precedence over mac_address and bindkey from YAML: a paired device replaces the
 /// configured one, a forgotten device stays forgotten after a reboot.

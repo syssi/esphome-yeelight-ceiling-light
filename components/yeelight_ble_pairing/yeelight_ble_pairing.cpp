@@ -17,7 +17,7 @@ static constexpr uint16_t CHAR_AUTH = 0x0001;
 static constexpr uint16_t CHAR_AUTH_INIT = 0x0010;
 static constexpr uint16_t CHAR_BEACON_KEY = 0x0014;
 
-// Value handles get_beacon_key.py uses without discovery, the same on every remote it supports. A fallback for
+// Value handles of the Xiaomi service, the same on every supported remote and dimmer. A fallback for
 // ESP-IDF releases which reject the discovery responses of these remotes (5.5.6 and later, the stricter handle
 // checks are in 6.x as well).
 static constexpr uint16_t FIXED_HANDLE_AUTH = 0x0003;
@@ -25,7 +25,7 @@ static constexpr uint16_t FIXED_HANDLE_AUTH_CCCD = 0x0004;
 static constexpr uint16_t FIXED_HANDLE_AUTH_INIT = 0x0013;
 static constexpr uint16_t FIXED_HANDLE_BEACON_KEY = 0x0019;
 
-/// get_beacon_key.py waits this long for the answer to the token, then continues anyway
+/// How long to wait for the answer to the token before continuing without it
 static constexpr uint32_t TOKEN_ANSWER_TIMEOUT_MS = 10000;
 // Scheduler ids
 static constexpr uint32_t PAIRING_DEADLINE_ID = 0;
@@ -205,8 +205,7 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
       this->fixed_handles_ = !this->find_handles_(gattc_if);
       if (this->fixed_handles_) {
         // ESP-IDF 5.5.6 rejects the discovery responses of these remotes and drops the GATT cache
-        ESP_LOGW(TAG, "Xiaomi service not discovered (status %d), using the handles of get_beacon_key.py",
-                 param->search_cmpl.status);
+        ESP_LOGW(TAG, "Xiaomi service not discovered (status %d), using the fixed handles", param->search_cmpl.status);
         this->handle_auth_ = FIXED_HANDLE_AUTH;
         this->handle_auth_init_ = FIXED_HANDLE_AUTH_INIT;
         this->handle_beacon_key_ = FIXED_HANDLE_BEACON_KEY;
@@ -270,7 +269,7 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
       encrypt_token(this->candidate_, this->product_id_, this->token_, encrypted);
       this->state_ = PairingState::TOKEN_SENT;
       this->write_(this->handle_auth_, encrypted, sizeof(encrypted));
-      // Like get_beacon_key.py: continue without the answer when it doesn't arrive
+      // Continue without the answer when it doesn't arrive
       this->set_timeout(TOKEN_ANSWER_TIMEOUT_ID, TOKEN_ANSWER_TIMEOUT_MS, [this]() {
         if (this->state_ != PairingState::TOKEN_SENT)
           return;
