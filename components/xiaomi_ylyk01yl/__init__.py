@@ -13,6 +13,7 @@ from esphome.const import (
     UNIT_EMPTY,
 )
 from esphome.core import HexInt
+import esphome.final_validate as fv
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@syssi"]
@@ -32,7 +33,7 @@ ON_PRESS_ACTIONS = [
 
 xiaomi_ylyk01yl_ns = cg.esphome_ns.namespace("xiaomi_ylyk01yl")
 XiaomiYLYK01YL = xiaomi_ylyk01yl_ns.class_(
-    "XiaomiYLYK01YL", xiaomi_ble.XiaomiEncryptedDevice, cg.Component
+    "XiaomiYLYK01YL", xiaomi_ble.XiaomiPairableDevice, cg.Component
 )
 
 OnPressTrigger = xiaomi_ylyk01yl_ns.class_(
@@ -67,7 +68,8 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(XiaomiYLYK01YL),
-            cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
+            # Required unless the remote is paired at runtime by yeelight_ble_pairing
+            cv.Optional(CONF_MAC_ADDRESS): cv.mac_address,
             # Some remotes encrypt their frames with a beacon key, others broadcast them in plain text
             cv.Optional(CONF_BINDKEY): validate_short_bind_key,
             cv.Optional(CONF_LAST_BUTTON_PRESSED): sensor.sensor_schema(
@@ -95,12 +97,26 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
+def _final_validate(config: ConfigType) -> ConfigType:
+    if CONF_MAC_ADDRESS not in config and not xiaomi_ble.is_paired_at_runtime(
+        fv.full_config.get(), config[CONF_ID]
+    ):
+        raise cv.Invalid(
+            f"'{CONF_MAC_ADDRESS}' is required unless the remote is paired by yeelight_ble_pairing"
+        )
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate
+
+
 async def to_code(config: ConfigType) -> None:
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await ble_device_base.register_ble_device(var, config)
 
-    cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
+    if CONF_MAC_ADDRESS in config:
+        cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
     if CONF_BINDKEY in config:
         # MiBeacon V4/V5 frames are encrypted with the 12 byte bindkey padded with 0xFF to 16 bytes
         bindkey = bytes.fromhex(config[CONF_BINDKEY]) + b"\xff" * 4

@@ -16,22 +16,25 @@ namespace esphome::xiaomi_ylyk01yl {
 
 static const uint8_t ACTION_TYPE_LONG_PRESS = 2;
 
-class XiaomiYLYK01YL final : public Component, public xiaomi_ble::XiaomiEncryptedDevice {
+static constexpr uint16_t PRODUCT_ID_YLYK01YL = 0x0153;
+static constexpr uint16_t PRODUCT_ID_YLYK01YL_FANCL = 0x068E;
+
+class XiaomiYLYK01YL final : public Component, public xiaomi_ble::XiaomiPairableDevice {
  public:
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
   void set_keycode(sensor::Sensor *keycode) { keycode_ = keycode; }
   void add_on_receive_callback(std::function<void(uint8_t, bool)> &&callback);
-  bool parse_device(const ble_device_base::ESPBTDevice &device) override;
+  bool supports_product_id(uint16_t product_id) const override {
+    return product_id == PRODUCT_ID_YLYK01YL || product_id == PRODUCT_ID_YLYK01YL_FANCL;
+  }
+  const char *pairing_hint() const override { return "Hold OFF + M on the remote until its LED blinks"; }
 
  protected:
   bool decrypt_payload(uint8_t *raw, size_t size, const uint8_t *bindkey) override;
   void publish_result(const xiaomi_ble::XiaomiParseResult &res) override;
 
-  bool has_bindkey_() const;
-
   sensor::Sensor *keycode_{nullptr};
-  bool warned_missing_bindkey_{false};
   CallbackManager<void(uint8_t, bool)> receive_callback_{};
 };
 

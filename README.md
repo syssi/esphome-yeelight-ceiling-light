@@ -199,6 +199,55 @@ status LED rather than driving it.
   - Color temperature (2700K-6500K)
 
 
+## Bluetooth remote YLYK01YL and dimmer YLKG07YL
+
+Remotes broadcasting plain frames only need their MAC address, see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` too.
+
+Instead of configuring address and key, the lamp can pair the remote (`xiaomi_ylyk01yl`) or the dimmer (`xiaomi_ylkg07yl`) itself. `mac_address` and `bindkey` are optional then:
+
+```yaml
+ble_client:
+  - id: pairing_client
+    mac_address: "00:00:00:00:00:00"
+    auto_connect: false
+
+xiaomi_ylyk01yl:
+  id: remote
+  on_press:
+    - keycode: 0
+      then:
+        - light.turn_on: ceiling_light
+
+yeelight_ble_pairing:
+  id: remote_pairing
+  ble_client_id: pairing_client
+  remote_id: remote
+  timeout: 60s
+  status:
+    name: "Remote pairing status"
+  remote_mac:
+    name: "Remote MAC"
+
+button:
+  - platform: template
+    name: "Pair remote"
+    on_press:
+      - lambda: id(remote_pairing).start_pairing();
+  - platform: template
+    name: "Forget remote"
+    entity_category: config
+    on_press:
+      - lambda: id(remote_pairing).forget();
+```
+
+Press "Pair remote" and hold OFF + M on the remote until its LED blinks. The lamp listens for a remote in pairing mode only after the button press, so other lamps in range keep their remotes. Pairing the dimmer works the same way: press its pairing button on the top of the housing, not the knob. Holding the knob only sends long press events, and the dimmer does not accept connections then.
+
+Address and beacon key are stored in flash, one record per `yeelight_ble_pairing` id, which is why the block needs an explicit `id`. The record takes precedence over `mac_address` and `bindkey` from YAML: a paired device replaces the configured one, and after "Forget remote" no device is used, also after a reboot, until another one is paired. Changing the `id` of the pairing block starts with a fresh record and the YAML values again. A record of another device type, for example after pointing `remote_id` at the dimmer, is ignored.
+
+With ESP-IDF 5.5.6 and later the GATT service discovery of these remotes fails (status 129). Pairing then uses the fixed handles of `get_beacon_key.py`, and the BLE client logs a harmless warning about `esp_ble_gattc_get_descr_by_char_handle`, because it cannot find the notification descriptor without a discovered service. The pairing component enables notifications itself.
+
+Several pairing blocks can share one `ble_client`, like the remote and the dimmer in the examples. Only one of them pairs at a time: while one is pairing, the others report "BLE client busy".
+
 ## Known bugs
 
 Bootloop when BLE Tracker configured. Luckily ESPHome goes into safe mode after 10 unsuccessful boot attempts by default. So the device can be flashed OTA nevertheless.

@@ -50,7 +50,14 @@ esp32_ble_tracker:
     duration: 1min
     active: false
 
+ble_client:
+  - id: pairing_client
+    mac_address: "00:00:00:00:00:00"
+    auto_connect: false
+
 xiaomi_ylyk01yl:
+  id: remote
+  # Optional if the remote gets paired by yeelight_ble_pairing below
   mac_address: "A4:C1:38:6C:23:2D"
   # Some remotes encrypt their frames (MiBeacon frame control 0x3058). They need
   # their 12 byte beacon key, which get_beacon_key.py of ble_monitor reads (product id 339).
@@ -116,3 +123,26 @@ xiaomi_ylyk01yl:
         - logger.log:
             format: 'Button with keycode %d long pressed'
             args: ['int(keycode)']
+
+# Pair the remote at runtime: press "Pair remote" and hold OFF + M on the remote
+# until its LED blinks. Address and beacon key are stored in flash.
+yeelight_ble_pairing:
+  id: remote_pairing
+  ble_client_id: pairing_client
+  remote_id: remote
+  timeout: 60s
+  status:
+    name: "Remote pairing status"
+  remote_mac:
+    name: "Remote MAC"
+
+button:
+  - platform: template
+    name: "Pair remote"
+    on_press:
+      - lambda: id(remote_pairing).start_pairing();
+  - platform: template
+    name: "Forget remote"
+    entity_category: config
+    on_press:
+      - lambda: id(remote_pairing).forget();

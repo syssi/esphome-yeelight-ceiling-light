@@ -12,6 +12,7 @@ from esphome.const import (
     UNIT_EMPTY,
 )
 from esphome.core import HexInt
+import esphome.final_validate as fv
 from esphome.types import ConfigType
 
 AUTO_LOAD = ["ble_device_base", "xiaomi_ble", "sensor"]
@@ -43,7 +44,7 @@ ON_PRESS_ACTIONS = [
 
 xiaomi_ylkg07yl_ns = cg.esphome_ns.namespace("xiaomi_ylkg07yl")
 XiaomiYLKG07YL = xiaomi_ylkg07yl_ns.class_(
-    "XiaomiYLKG07YL", xiaomi_ble.XiaomiEncryptedDevice, cg.Component
+    "XiaomiYLKG07YL", xiaomi_ble.XiaomiPairableDevice, cg.Component
 )
 
 
@@ -69,8 +70,9 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(XiaomiYLKG07YL),
-            cv.Required(CONF_MAC_ADDRESS): cv.mac_address,
-            cv.Required(CONF_BINDKEY): validate_short_bind_key,
+            # Both are required unless the dimmer is paired at runtime by yeelight_ble_pairing
+            cv.Optional(CONF_MAC_ADDRESS): cv.mac_address,
+            cv.Optional(CONF_BINDKEY): validate_short_bind_key,
             cv.Optional(CONF_KEYCODE): sensor.sensor_schema(
                 unit_of_measurement=UNIT_EMPTY,
                 icon=ICON_EMPTY,
@@ -100,15 +102,33 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
+def _final_validate(config: ConfigType) -> ConfigType:
+    if xiaomi_ble.is_paired_at_runtime(fv.full_config.get(), config[CONF_ID]):
+        return config
+    for key in (CONF_MAC_ADDRESS, CONF_BINDKEY):
+        if key not in config:
+            raise cv.Invalid(
+                f"'{key}' is required unless the dimmer is paired by yeelight_ble_pairing"
+            )
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate
+
+
 async def to_code(config: ConfigType) -> None:
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await ble_device_base.register_ble_device(var, config)
 
-    cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
-    # MiBeacon V4/V5 frames are encrypted with the 12 byte bindkey padded with 0xFF to 16 bytes
-    bindkey = bytes.fromhex(config[CONF_BINDKEY]) + b"\xff" * 4
-    cg.add(var.set_bindkey(cg.ArrayInitializer(*(HexInt(byte) for byte in bindkey))))
+    if CONF_MAC_ADDRESS in config:
+        cg.add(var.set_address(config[CONF_MAC_ADDRESS].as_hex))
+    if CONF_BINDKEY in config:
+        # MiBeacon V4/V5 frames are encrypted with the 12 byte bindkey padded with 0xFF to 16 bytes
+        bindkey = bytes.fromhex(config[CONF_BINDKEY]) + b"\xff" * 4
+        cg.add(
+            var.set_bindkey(cg.ArrayInitializer(*(HexInt(byte) for byte in bindkey)))
+        )
 
     for key in SENSORS:
         if key in config:

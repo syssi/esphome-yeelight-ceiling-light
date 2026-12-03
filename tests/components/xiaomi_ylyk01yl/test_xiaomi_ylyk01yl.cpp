@@ -132,4 +132,37 @@ TEST_F(XiaomiYLYK01YLTest, PlainFramesNeedNoBindkey) {
   EXPECT_EQ(this->events_.size(), 1u);
 }
 
+TEST_F(XiaomiYLYK01YLTest, PairedRemoteDecryptsWithBeaconKey) {
+  static constexpr uint8_t BEACON_KEY[12] = {0x1F, 0x2E, 0x3D, 0x4C, 0x5B, 0x6A, 0x79, 0x88, 0x97, 0xA6, 0xB5, 0xC4};
+  const uint64_t address = this->remote_.get_address();
+  this->remote_.set_remote(0, nullptr);
+  this->remote_.set_remote(address, BEACON_KEY);
+  EXPECT_EQ(this->remote_.get_address(), address);
+  EXPECT_TRUE(this->remote_.parse_device(device_from(ENCRYPTED_PRESS_FRAME)));
+  ASSERT_EQ(this->events_.size(), 1u);
+  EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{3}, false));
+}
+
+TEST_F(XiaomiYLYK01YLTest, ForgottenRemoteIsIgnored) {
+  this->remote_.set_bindkey(BINDKEY);
+  this->remote_.set_remote(0, nullptr);
+  EXPECT_FALSE(this->remote_.parse_device(device_from(frame(0x0153, 1, 0, 0))));
+  EXPECT_FALSE(this->remote_.parse_device(device_from(ENCRYPTED_PRESS_FRAME)));
+  EXPECT_TRUE(this->events_.empty());
+}
+
+TEST_F(XiaomiYLYK01YLTest, SetRemoteResetsDuplicateFilter) {
+  auto device = device_from(frame(0x0153, 7, 0, 0));
+  EXPECT_TRUE(this->remote_.parse_device(device));
+  this->remote_.set_remote(this->remote_.get_address(), nullptr);
+  EXPECT_TRUE(this->remote_.parse_device(device));
+  EXPECT_EQ(this->events_.size(), 2u);
+}
+
+TEST_F(XiaomiYLYK01YLTest, SupportsPairingOfRemoteProducts) {
+  EXPECT_TRUE(this->remote_.supports_product_id(0x0153));
+  EXPECT_TRUE(this->remote_.supports_product_id(0x068E));
+  EXPECT_FALSE(this->remote_.supports_product_id(0x03B6));
+}
+
 }  // namespace esphome::xiaomi_ylyk01yl::testing

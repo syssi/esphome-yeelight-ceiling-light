@@ -193,4 +193,22 @@ TEST(XiaomiYLKG07YL, DropsModernVersionFrameOfLegacySize) {
   EXPECT_TRUE(events.press_and_rotations.empty());
 }
 
+TEST(XiaomiYLKG07YL, PairedDimmerDecryptsModernFrameWithBeaconKey) {
+  // The 12 byte beacon key read during pairing; set_remote() pads it like the code generator
+  static constexpr uint8_t BEACON_KEY[12] = {0x5A, 0xB9, 0xBA, 0xDA, 0xC3, 0xB1, 0xBE, 0xCF, 0xC5, 0xEF, 0x5D, 0xCD};
+  auto device = device_from(MODERN_MAC, MODERN_FRAME);
+  XiaomiYLKG07YL dimmer;
+  Events events;
+  dimmer.add_on_press_callback([&events](int value) { events.presses.push_back(value); });
+  dimmer.set_remote(device.address_uint64(), BEACON_KEY);
+  EXPECT_TRUE(dimmer.parse_device(device));
+  EXPECT_EQ(events.presses, std::vector<int>{1});
+}
+
+TEST(XiaomiYLKG07YL, SupportsPairingOfDimmerProduct) {
+  XiaomiYLKG07YL dimmer;
+  EXPECT_TRUE(dimmer.supports_product_id(0x03B6));
+  EXPECT_FALSE(dimmer.supports_product_id(0x0153));
+}
+
 }  // namespace esphome::xiaomi_ylkg07yl::testing

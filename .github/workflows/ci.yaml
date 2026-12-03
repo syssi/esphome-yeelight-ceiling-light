@@ -404,7 +404,7 @@ jobs:
       - name: Run cpp_unit_test.py
         run: |
           . venv/bin/activate
-          script/cpp_unit_test.py xiaomi_ble xiaomi_ylkg07yl xiaomi_ylyk01yl
+          script/cpp_unit_test.py xiaomi_ble xiaomi_ylkg07yl xiaomi_ylyk01yl yeelight_ble_pairing
 
   pytest:
     name: Run pytest

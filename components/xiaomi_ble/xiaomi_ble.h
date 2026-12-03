@@ -110,14 +110,28 @@ class XiaomiDevice : public ble_device_base::ESPBTDeviceListener {
 class XiaomiEncryptedDevice : public XiaomiDevice {
  public:
   void set_bindkey(std::initializer_list<uint8_t> bindkey);
-  bool parse_device(const ble_device_base::ESPBTDevice &device) override {
-    return this->parse_xiaomi_device_(device, this->bindkey_);
-  }
+  bool parse_device(const ble_device_base::ESPBTDevice &device) override;
+  /// Switches to another device at runtime: its address and 12 byte beacon key (nullptr for a device
+  /// without encryption). The key is padded with 0xFF like the code generator does, so MiBeacon V4/V5
+  /// frames decrypt as well. An address of 0 forgets the device.
+  void set_remote(uint64_t address, const uint8_t *beacon_key);
+  uint64_t get_address() const { return this->address_; }
 
  protected:
+  bool has_bindkey_() const;
   void dump_bindkey_(const char *tag) const;
 
   uint8_t bindkey_[16]{};
+  bool warned_missing_bindkey_{false};
+};
+
+/// A XiaomiEncryptedDevice that yeelight_ble_pairing can pair at runtime.
+class XiaomiPairableDevice : public XiaomiEncryptedDevice {
+ public:
+  /// Whether a pairing beacon with this MiBeacon product id comes from a device of this type.
+  virtual bool supports_product_id(uint16_t product_id) const = 0;
+  /// Tells the user how to put the device into pairing mode.
+  virtual const char *pairing_hint() const = 0;
 };
 
 class XiaomiListener final : public ble_device_base::ESPBTDeviceListener {
