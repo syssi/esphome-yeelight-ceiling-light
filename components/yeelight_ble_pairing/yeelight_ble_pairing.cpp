@@ -230,9 +230,8 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
     case ESP_GATTC_SEARCH_CMPL_EVT: {
       if (this->state_ != PairingState::CONNECTING)
         break;
-      // The client marked the node established; keep the GATT services alive until the handshake is done,
-      // otherwise the client releases them and enabling notifications is skipped.
-      this->node_state = esp32_ble_tracker::ClientState::CONNECTED;
+      // node_state stays CONNECTED (set by the client on OPEN_EVT) and is never set to ESTABLISHED, so the client
+      // keeps the GATT services until the handshake is done and releases them on disconnect.
       ESP_LOGD(TAG, "Service discovery finished, status %d", param->search_cmpl.status);
       this->fixed_handles_ = !this->find_handles_(gattc_if);
       if (this->fixed_handles_) {
