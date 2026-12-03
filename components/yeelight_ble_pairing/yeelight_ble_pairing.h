@@ -35,7 +35,6 @@ class YeelightBlePairing : public Component,
  public:
   void setup() override;
   void dump_config() override;
-  float get_setup_priority() const override { return setup_priority::DATA; }
 
   void set_remote(xiaomi_ble::XiaomiEncryptedDevice *remote) { this->remote_ = remote; }
   /// Name of the flash record, the id of this component, so every pairing block keeps its own record.
