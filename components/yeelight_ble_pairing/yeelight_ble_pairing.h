@@ -6,6 +6,7 @@
 #include "esphome/components/xiaomi_ble/xiaomi_ble.h"
 #include "esphome/core/component.h"
 #include "esphome/core/preferences.h"
+#include "mi_pairing.h"
 
 #include <vector>
 
@@ -57,7 +58,7 @@ class YeelightBlePairing final : public Component,
   /// An address of 0 marks a forgotten device.
   struct StoredRemote {
     uint64_t address;
-    uint8_t beacon_key[12];
+    uint8_t beacon_key[BEACON_KEY_SIZE];
     uint16_t product_id;  // a record of another device type is ignored
   } __attribute__((packed));
 
@@ -84,7 +85,7 @@ class YeelightBlePairing final : public Component,
   uint16_t handle_beacon_key_{0};
   bool fixed_handles_{false};
   uint8_t auth_write_acks_{0};
-  uint8_t token_[12]{};
+  uint8_t token_[TOKEN_SIZE]{};
   PairingState state_{PairingState::IDLE};
 
   /// All pairing blocks, so blocks sharing a BLE client don't pair at the same time.

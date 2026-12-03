@@ -25,13 +25,6 @@ static constexpr uint16_t FIXED_HANDLE_AUTH_CCCD = 0x0004;
 static constexpr uint16_t FIXED_HANDLE_AUTH_INIT = 0x0013;
 static constexpr uint16_t FIXED_HANDLE_BEACON_KEY = 0x0019;
 
-// Mi "register" handshake, see get_beacon_key.py of custom-components/ble_monitor
-static constexpr uint8_t MI_KEY1[4] = {0x90, 0xCA, 0x85, 0xDE};
-static constexpr uint8_t MI_KEY2[4] = {0x92, 0xAB, 0x54, 0xFA};
-
-static constexpr uint16_t FRAME_CONTROL_SOLICITED = 0x0200;  // the device asks to be bound (pairing mode)
-
-static constexpr size_t BEACON_KEY_SIZE = 12;
 /// get_beacon_key.py waits this long for the answer to the token, then continues anyway
 static constexpr uint32_t TOKEN_ANSWER_TIMEOUT_MS = 10000;
 // Scheduler ids
@@ -40,28 +33,6 @@ static constexpr uint32_t TOKEN_ANSWER_TIMEOUT_ID = 1;
 
 std::vector<YeelightBlePairing *>
     YeelightBlePairing::instances;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-
-/// RC4, the symmetric cipher(key, input) of get_beacon_key.py
-static void rc4(const uint8_t *key, size_t key_len, const uint8_t *in, size_t len, uint8_t *out) {
-  uint8_t s[256];
-  for (int i = 0; i < 256; i++)
-    s[i] = static_cast<uint8_t>(i);
-  uint8_t j = 0;
-  for (int i = 0; i < 256; i++) {
-    j = static_cast<uint8_t>(j + s[i] + key[i % key_len]);
-    std::swap(s[i], s[j]);
-  }
-  uint8_t a = 0, b = 0;
-  for (size_t k = 0; k < len; k++) {
-    a = static_cast<uint8_t>(a + 1);
-    b = static_cast<uint8_t>(b + s[a]);
-    std::swap(s[a], s[b]);
-    out[k] = in[k] ^ s[static_cast<uint8_t>(s[a] + s[b])];
-  }
-}
-
-/// Byte i of the MAC address, least significant first (the reversed MAC of get_beacon_key.py)
-static uint8_t mac_byte(uint64_t address, int i) { return static_cast<uint8_t>(address >> (8 * i)); }
 
 static const char *format_address(uint64_t address, char *buf) {
   const uint8_t mac[6] = {mac_byte(address, 5), mac_byte(address, 4), mac_byte(address, 3),
@@ -75,37 +46,38 @@ void YeelightBlePairing::setup() {
 
   const uint64_t configured = this->remote_->get_address();
   StoredRemote stored{};
-  bool use_stored = this->pref_.load(&stored);
-  if (use_stored && stored.address != 0 && !this->remote_->supports_product_id(stored.product_id)) {
-    // The id of the pairing block now refers to another type of device
-    ESP_LOGW(TAG, "Ignoring the stored pairing of product 0x%04X, which this device does not support",
-             stored.product_id);
-    use_stored = false;
-  }
-  if (!use_stored) {
-    // Nothing paired or forgotten yet: the device from YAML, if any
-    this->publish_remote_mac_(configured);
-    this->publish_status_(configured != 0 ? "Configured in YAML" : "No remote");
-    return;
-  }
-
-  // The flash record takes precedence over YAML
+  const bool loaded = this->pref_.load(&stored);
   char addr_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
-  if (configured != 0 && stored.address == 0) {
-    ESP_LOGW(TAG, "Remote %s from YAML was forgotten at runtime, pair it again to use it",
-             format_address(configured, addr_buf));
-  } else if (configured != 0 && stored.address != configured) {
-    ESP_LOGW(TAG, "Stored pairing overrides mac_address %s and bindkey from YAML",
-             format_address(configured, addr_buf));
-  }
-  if (stored.address != 0) {
-    this->remote_->set_remote(stored.address, stored.beacon_key);
-    this->publish_remote_mac_(stored.address);
-    this->publish_status_("Paired");
-  } else {
-    this->remote_->set_remote(0, nullptr);
-    this->publish_remote_mac_(0);
-    this->publish_status_("No remote");
+  switch (choose_remote(loaded, stored.address, this->remote_->supports_product_id(stored.product_id))) {
+    case RemoteSource::OTHER_PRODUCT:
+      // The id of the pairing block now refers to another type of device
+      ESP_LOGW(TAG, "Ignoring the stored pairing of product 0x%04X, which this device does not support",
+               stored.product_id);
+      [[fallthrough]];
+    case RemoteSource::YAML:
+      // Nothing paired or forgotten yet: the device from YAML, if any
+      this->publish_remote_mac_(configured);
+      this->publish_status_(configured != 0 ? "Configured in YAML" : "No remote");
+      break;
+    case RemoteSource::STORED:
+      // The flash record takes precedence over YAML
+      if (configured != 0 && stored.address != configured) {
+        ESP_LOGW(TAG, "Stored pairing overrides mac_address %s and bindkey from YAML",
+                 format_address(configured, addr_buf));
+      }
+      this->remote_->set_remote(stored.address, stored.beacon_key);
+      this->publish_remote_mac_(stored.address);
+      this->publish_status_("Paired");
+      break;
+    case RemoteSource::FORGOTTEN:
+      if (configured != 0) {
+        ESP_LOGW(TAG, "Remote %s from YAML was forgotten at runtime, pair it again to use it",
+                 format_address(configured, addr_buf));
+      }
+      this->remote_->set_remote(0, nullptr);
+      this->publish_remote_mac_(0);
+      this->publish_status_("No remote");
+      break;
   }
 }
 
@@ -171,13 +143,8 @@ bool YeelightBlePairing::parse_device(const ble_device_base::ESPBTDevice &device
   for (const auto &service_data : device.get_service_datas()) {
     if (!service_data.uuid.contains(0x95, 0xFE))
       continue;
-    const auto &raw = service_data.data;
-    if (raw.size() < 5)
-      continue;
-    const uint16_t frame_control = raw[0] | (raw[1] << 8);
-    const uint16_t product_id = raw[2] | (raw[3] << 8);
-    // Only the plain header is read, so frames with the encryption bit set are fine as well
-    if ((frame_control & FRAME_CONTROL_SOLICITED) == 0)
+    uint16_t product_id = 0;
+    if (!parse_pairing_beacon(service_data.data.data(), service_data.data.size(), &product_id))
       continue;
     if (!this->remote_->supports_product_id(product_id))
       continue;
@@ -299,12 +266,8 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
         this->fail_("Enabling notifications failed");
         break;
       }
-      const uint64_t a = this->candidate_;
-      const uint8_t pid_lo = this->product_id_ & 0xFF;
-      const uint8_t mix_a[8] = {mac_byte(a, 0), mac_byte(a, 2), mac_byte(a, 5), pid_lo,
-                                pid_lo,         mac_byte(a, 4), mac_byte(a, 5), mac_byte(a, 1)};
-      uint8_t encrypted[sizeof(this->token_)];
-      rc4(mix_a, sizeof(mix_a), this->token_, sizeof(this->token_), encrypted);
+      uint8_t encrypted[TOKEN_SIZE];
+      encrypt_token(this->candidate_, this->product_id_, this->token_, encrypted);
       this->state_ = PairingState::TOKEN_SENT;
       this->write_(this->handle_auth_, encrypted, sizeof(encrypted));
       // Like get_beacon_key.py: continue without the answer when it doesn't arrive
@@ -320,21 +283,10 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
     case ESP_GATTC_NOTIFY_EVT: {
       if (param->notify.handle != this->handle_auth_ || this->state_ != PairingState::TOKEN_SENT)
         break;
-      const uint64_t a = this->candidate_;
-      const uint8_t pid_lo = this->product_id_ & 0xFF;
-      const uint8_t pid_hi = this->product_id_ >> 8;
-      const uint8_t mix_a[8] = {mac_byte(a, 0), mac_byte(a, 2), mac_byte(a, 5), pid_lo,
-                                pid_lo,         mac_byte(a, 4), mac_byte(a, 5), mac_byte(a, 1)};
-      const uint8_t mix_b[8] = {mac_byte(a, 0), mac_byte(a, 2), mac_byte(a, 5), pid_hi,
-                                mac_byte(a, 4), mac_byte(a, 0), mac_byte(a, 5), pid_lo};
       this->cancel_timeout(TOKEN_ANSWER_TIMEOUT_ID);
-      if (param->notify.value_len == sizeof(this->token_)) {
-        uint8_t tmp[sizeof(this->token_)], check[sizeof(this->token_)];
-        rc4(mix_a, sizeof(mix_a), param->notify.value, param->notify.value_len, tmp);
-        rc4(mix_b, sizeof(mix_b), tmp, sizeof(tmp), check);
-        if (memcmp(check, this->token_, sizeof(this->token_)) != 0) {
-          ESP_LOGW(TAG, "The remote's answer does not match the token, continuing anyway");
-        }
+      if (param->notify.value_len == TOKEN_SIZE &&
+          !token_answer_matches(this->candidate_, this->product_id_, this->token_, param->notify.value)) {
+        ESP_LOGW(TAG, "The remote's answer does not match the token, continuing anyway");
       }
       this->send_key2_();
       break;
@@ -349,7 +301,7 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
         break;
       }
       uint8_t beacon_key[BEACON_KEY_SIZE];
-      rc4(this->token_, sizeof(this->token_), param->read.value, BEACON_KEY_SIZE, beacon_key);
+      decrypt_beacon_key(this->token_, param->read.value, beacon_key);
       this->finish_(beacon_key);
       break;
     }
@@ -366,8 +318,8 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
 }
 
 void YeelightBlePairing::send_key2_() {
-  uint8_t key2[sizeof(MI_KEY2)];
-  rc4(this->token_, sizeof(this->token_), MI_KEY2, sizeof(MI_KEY2), key2);
+  uint8_t key2[MI_KEY_SIZE];
+  encrypt_key2(this->token_, key2);
   this->state_ = PairingState::KEY_SENT;
   this->write_(this->handle_auth_, key2, sizeof(key2));
 }
