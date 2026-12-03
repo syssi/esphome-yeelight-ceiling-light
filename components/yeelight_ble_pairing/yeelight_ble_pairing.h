@@ -40,8 +40,8 @@ class YeelightBlePairing final : public Component,
   /// Name of the flash record, the id of this component, so every pairing block keeps its own record.
   void set_preference_name(const char *name) { this->preference_name_ = name; }
   void set_pairing_timeout(uint32_t timeout) { this->timeout_ = timeout; }
-  void set_status_text_sensor(text_sensor::TextSensor *status) { this->status_ = status; }
-  void set_remote_mac_text_sensor(text_sensor::TextSensor *remote_mac) { this->remote_mac_ = remote_mac; }
+  SUB_TEXT_SENSOR(status)
+  SUB_TEXT_SENSOR(remote_mac)
 
   /// Listens for a device in pairing mode until it is paired or the timeout expires.
   void start_pairing();
@@ -74,8 +74,6 @@ class YeelightBlePairing final : public Component,
 
   xiaomi_ble::XiaomiEncryptedDevice *remote_{nullptr};
   const char *preference_name_{""};
-  text_sensor::TextSensor *status_{nullptr};
-  text_sensor::TextSensor *remote_mac_{nullptr};
   ESPPreferenceObject pref_;
 
   uint32_t timeout_{60000};

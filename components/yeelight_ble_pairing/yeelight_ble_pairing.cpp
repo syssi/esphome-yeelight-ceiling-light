@@ -116,8 +116,8 @@ void YeelightBlePairing::dump_config() {
                 "  Preference: %s\n"
                 "  Timeout: %" PRIu32 " ms",
                 this->preference_name_, this->timeout_);
-  LOG_TEXT_SENSOR("  ", "Status", this->status_);
-  LOG_TEXT_SENSOR("  ", "Remote MAC", this->remote_mac_);
+  LOG_TEXT_SENSOR("  ", "Status", this->status_text_sensor_);
+  LOG_TEXT_SENSOR("  ", "Remote MAC", this->remote_mac_text_sensor_);
 }
 
 void YeelightBlePairing::start_pairing() {
@@ -462,20 +462,11 @@ void YeelightBlePairing::stop_client_() {
     this->parent()->disconnect();
 }
 
-void YeelightBlePairing::publish_status_(const char *status) {
-  if (this->status_ != nullptr)
-    this->status_->publish_state(status);
-}
+void YeelightBlePairing::publish_status_(const char *status) { PUBLISH_STATE(this->status_text_sensor_, status); }
 
 void YeelightBlePairing::publish_remote_mac_(uint64_t address) {
-  if (this->remote_mac_ == nullptr)
-    return;
-  if (address == 0) {
-    this->remote_mac_->publish_state("");
-    return;
-  }
   char buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
-  this->remote_mac_->publish_state(format_address(address, buf));
+  PUBLISH_STATE(this->remote_mac_text_sensor_, address != 0 ? format_address(address, buf) : "");
 }
 
 }  // namespace esphome::yeelight_ble_pairing
