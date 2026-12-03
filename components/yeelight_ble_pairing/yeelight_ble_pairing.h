@@ -29,9 +29,9 @@ enum class PairingState : uint8_t {
 ///
 /// A record in flash takes precedence over mac_address and bindkey from YAML: a paired device replaces the
 /// configured one, a forgotten device stays forgotten after a reboot.
-class YeelightBlePairing : public Component,
-                           public ble_client::BLEClientNode,
-                           public ble_device_base::ESPBTDeviceListener {
+class YeelightBlePairing final : public Component,
+                                 public ble_client::BLEClientNode,
+                                 public ble_device_base::ESPBTDeviceListener {
  public:
   void setup() override;
   void dump_config() override;
