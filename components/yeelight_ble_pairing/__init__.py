@@ -26,7 +26,9 @@ YeelightBlePairing = yeelight_ble_pairing_ns.class_(
 CONFIG_SCHEMA = (
     cv.Schema(
         {
-            cv.GenerateID(): cv.declare_id(YeelightBlePairing),
+            # The flash record is keyed by the id, so a generated id, which depends on the order of
+            # the blocks, could hand a stored pairing to another block
+            cv.Required(CONF_ID): cv.declare_id(YeelightBlePairing),
             cv.Required(CONF_REMOTE_ID): cv.use_id(xiaomi_ble.XiaomiPairableDevice),
             cv.Optional(
                 CONF_TIMEOUT, default="60s"
