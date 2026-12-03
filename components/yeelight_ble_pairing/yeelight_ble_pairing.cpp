@@ -34,8 +34,9 @@ static constexpr uint16_t FRAME_CONTROL_SOLICITED = 0x0200;  // the device asks 
 static constexpr size_t BEACON_KEY_SIZE = 12;
 /// get_beacon_key.py waits this long for the answer to the token, then continues anyway
 static constexpr uint32_t TOKEN_ANSWER_TIMEOUT_MS = 10000;
-static constexpr const char *TOKEN_ANSWER_TIMEOUT = "token_answer";
-static constexpr const char *PAIRING_DEADLINE = "pairing_deadline";
+// Scheduler ids
+static constexpr uint32_t PAIRING_DEADLINE_ID = 0;
+static constexpr uint32_t TOKEN_ANSWER_TIMEOUT_ID = 1;
 
 std::vector<YeelightBlePairing *>
     YeelightBlePairing::instances;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
@@ -133,7 +134,7 @@ void YeelightBlePairing::start_pairing() {
   this->candidate_ = 0;
   this->auth_write_acks_ = 0;
   this->state_ = PairingState::SEARCHING;
-  this->set_timeout(PAIRING_DEADLINE, this->timeout_, [this]() {
+  this->set_timeout(PAIRING_DEADLINE_ID, this->timeout_, [this]() {
     this->fail_(this->state_ == PairingState::SEARCHING ? "No remote in pairing mode found" : "Pairing timed out");
   });
   ESP_LOGI(TAG, "Pairing started, waiting %" PRIu32 " s for a remote in pairing mode. %s", this->timeout_ / 1000,
@@ -193,7 +194,7 @@ bool YeelightBlePairing::parse_device(const ble_device_base::ESPBTDevice &device
     this->parent()->set_auto_connect(true);
     this->state_ = PairingState::CONNECTING;
     // The handshake gets the full timeout, however long the search took
-    this->set_timeout(PAIRING_DEADLINE, this->timeout_, [this]() { this->fail_("Pairing timed out"); });
+    this->set_timeout(PAIRING_DEADLINE_ID, this->timeout_, [this]() { this->fail_("Pairing timed out"); });
     return true;
   }
   return false;
@@ -306,7 +307,7 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
       this->state_ = PairingState::TOKEN_SENT;
       this->write_(this->handle_auth_, encrypted, sizeof(encrypted));
       // Like get_beacon_key.py: continue without the answer when it doesn't arrive
-      this->set_timeout(TOKEN_ANSWER_TIMEOUT, TOKEN_ANSWER_TIMEOUT_MS, [this]() {
+      this->set_timeout(TOKEN_ANSWER_TIMEOUT_ID, TOKEN_ANSWER_TIMEOUT_MS, [this]() {
         if (this->state_ != PairingState::TOKEN_SENT)
           return;
         ESP_LOGW(TAG, "No answer to the token, continuing anyway");
@@ -325,7 +326,7 @@ void YeelightBlePairing::gattc_event_handler(esp_gattc_cb_event_t event, esp_gat
                                 pid_lo,         mac_byte(a, 4), mac_byte(a, 5), mac_byte(a, 1)};
       const uint8_t mix_b[8] = {mac_byte(a, 0), mac_byte(a, 2), mac_byte(a, 5), pid_hi,
                                 mac_byte(a, 4), mac_byte(a, 0), mac_byte(a, 5), pid_lo};
-      this->cancel_timeout(TOKEN_ANSWER_TIMEOUT);
+      this->cancel_timeout(TOKEN_ANSWER_TIMEOUT_ID);
       if (param->notify.value_len == sizeof(this->token_)) {
         uint8_t tmp[sizeof(this->token_)], check[sizeof(this->token_)];
         rc4(mix_a, sizeof(mix_a), param->notify.value, param->notify.value_len, tmp);
@@ -436,8 +437,8 @@ void YeelightBlePairing::finish_(const uint8_t *beacon_key) {
 
   this->remote_->set_remote(this->candidate_, beacon_key);
   this->state_ = PairingState::IDLE;
-  this->cancel_timeout(TOKEN_ANSWER_TIMEOUT);
-  this->cancel_timeout(PAIRING_DEADLINE);
+  this->cancel_timeout(TOKEN_ANSWER_TIMEOUT_ID);
+  this->cancel_timeout(PAIRING_DEADLINE_ID);
   this->stop_client_();
 
   char addr_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
@@ -449,8 +450,8 @@ void YeelightBlePairing::finish_(const uint8_t *beacon_key) {
 void YeelightBlePairing::fail_(const char *message) {
   ESP_LOGW(TAG, "Pairing failed: %s", message);
   this->state_ = PairingState::IDLE;
-  this->cancel_timeout(TOKEN_ANSWER_TIMEOUT);
-  this->cancel_timeout(PAIRING_DEADLINE);
+  this->cancel_timeout(TOKEN_ANSWER_TIMEOUT_ID);
+  this->cancel_timeout(PAIRING_DEADLINE_ID);
   this->stop_client_();
   this->publish_status_(message);
 }
