@@ -43,13 +43,12 @@ CONFIG_SCHEMA = (
 
 
 async def to_code(config: ConfigType) -> None:
-    var = cg.new_Pvariable(config[CONF_ID])
+    remote = await cg.get_variable(config[CONF_REMOTE_ID])
+    var = cg.new_Pvariable(config[CONF_ID], remote)
     await cg.register_component(var, config)
     await ble_client.register_ble_node(var, config)
     await ble_device_base.register_ble_device(var, config)
 
-    remote = await cg.get_variable(config[CONF_REMOTE_ID])
-    cg.add(var.set_remote(remote))
     # Each pairing block keeps its own flash record, keyed by its id
     cg.add(var.set_preference_name(str(config[CONF_ID])))
     cg.add(var.set_pairing_timeout(config[CONF_TIMEOUT]))

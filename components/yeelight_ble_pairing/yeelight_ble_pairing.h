@@ -33,10 +33,10 @@ class YeelightBlePairing final : public Component,
                                  public ble_client::BLEClientNode,
                                  public ble_device_base::ESPBTDeviceListener {
  public:
+  explicit YeelightBlePairing(xiaomi_ble::XiaomiEncryptedDevice *remote) : remote_(remote) {}
   void setup() override;
   void dump_config() override;
 
-  void set_remote(xiaomi_ble::XiaomiEncryptedDevice *remote) { this->remote_ = remote; }
   /// Name of the flash record, the id of this component, so every pairing block keeps its own record.
   void set_preference_name(const char *name) { this->preference_name_ = name; }
   void set_pairing_timeout(uint32_t timeout) { this->timeout_ = timeout; }
@@ -72,7 +72,7 @@ class YeelightBlePairing final : public Component,
   void publish_status_(const char *status);
   void publish_remote_mac_(uint64_t address);
 
-  xiaomi_ble::XiaomiEncryptedDevice *remote_{nullptr};
+  xiaomi_ble::XiaomiEncryptedDevice *remote_;
   const char *preference_name_{""};
   ESPPreferenceObject pref_;
 
