@@ -3,6 +3,7 @@ from esphome.components import ble_client, ble_device_base, text_sensor, xiaomi_
 from esphome.components.xiaomi_ble import CONF_REMOTE_ID
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_STATUS, CONF_TIMEOUT
+from esphome.helpers import fnv1_hash
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@syssi"]
@@ -49,8 +50,9 @@ async def to_code(config: ConfigType) -> None:
     await ble_client.register_ble_node(var, config)
     await ble_device_base.register_ble_device(var, config)
 
-    # Each pairing block keeps its own flash record, keyed by its id
-    cg.add(var.set_preference_name(str(config[CONF_ID])))
+    # Each pairing block keeps its own flash record, keyed by its id. Same key as the former
+    # fnv1_hash_extend(fnv1_hash("yeelight_ble_pairing"), id) in C++, so stored pairings are kept.
+    cg.add(var.set_preference_key(fnv1_hash(f"{DOMAIN}{config[CONF_ID].id}")))
     cg.add(var.set_pairing_timeout(config[CONF_TIMEOUT]))
 
     if CONF_STATUS in config:

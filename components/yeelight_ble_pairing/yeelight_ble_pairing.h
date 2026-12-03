@@ -37,8 +37,8 @@ class YeelightBlePairing final : public Component,
   void setup() override;
   void dump_config() override;
 
-  /// Name of the flash record, the id of this component, so every pairing block keeps its own record.
-  void set_preference_name(const char *name) { this->preference_name_ = name; }
+  /// Key of the flash record, derived from the id of this component, so every pairing block keeps its own record.
+  void set_preference_key(uint32_t key) { this->preference_key_ = key; }
   void set_pairing_timeout(uint32_t timeout) { this->timeout_ = timeout; }
   SUB_TEXT_SENSOR(status)
   SUB_TEXT_SENSOR(remote_mac)
@@ -73,9 +73,9 @@ class YeelightBlePairing final : public Component,
   void publish_remote_mac_(uint64_t address);
 
   xiaomi_ble::XiaomiEncryptedDevice *remote_;
-  const char *preference_name_{""};
   ESPPreferenceObject pref_;
 
+  uint32_t preference_key_{0};
   uint32_t timeout_{60000};
   uint64_t candidate_{0};
   uint16_t product_id_{0};

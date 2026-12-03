@@ -71,8 +71,7 @@ static const char *format_address(uint64_t address, char *buf) {
 
 void YeelightBlePairing::setup() {
   instances.push_back(this);
-  this->pref_ = global_preferences->make_preference<StoredRemote>(
-      fnv1_hash_extend(fnv1_hash("yeelight_ble_pairing"), this->preference_name_), true);
+  this->pref_ = global_preferences->make_preference<StoredRemote>(this->preference_key_, true);
 
   const uint64_t configured = this->remote_->get_address();
   StoredRemote stored{};
@@ -113,9 +112,9 @@ void YeelightBlePairing::setup() {
 void YeelightBlePairing::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "Yeelight BLE pairing:\n"
-                "  Preference: %s\n"
+                "  Preference key: 0x%08" PRIX32 "\n"
                 "  Timeout: %" PRIu32 " ms",
-                this->preference_name_, this->timeout_);
+                this->preference_key_, this->timeout_);
   LOG_TEXT_SENSOR("  ", "Status", this->status_text_sensor_);
   LOG_TEXT_SENSOR("  ", "Remote MAC", this->remote_mac_text_sensor_);
 }
