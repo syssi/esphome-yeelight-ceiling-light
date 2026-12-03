@@ -5,7 +5,7 @@
 #ifdef USE_ESP32
 
 #include <cinttypes>
-#include <string>
+#include <cstdio>
 #include <cstring>
 
 namespace esphome::yeelight_ble_pairing {
@@ -138,7 +138,9 @@ void YeelightBlePairing::start_pairing() {
   });
   ESP_LOGI(TAG, "Pairing started, waiting %" PRIu32 " s for a remote in pairing mode. %s", this->timeout_ / 1000,
            this->remote_->pairing_hint());
-  this->publish_status_((std::string("Searching. ") + this->remote_->pairing_hint()).c_str());
+  char status[128];
+  snprintf(status, sizeof(status), "Searching. %s", this->remote_->pairing_hint());
+  this->publish_status_(status);
 }
 
 bool YeelightBlePairing::client_used_by_other_() {
