@@ -44,7 +44,7 @@ ON_PRESS_ACTIONS = [
 
 xiaomi_ylkg07yl_ns = cg.esphome_ns.namespace("xiaomi_ylkg07yl")
 XiaomiYLKG07YL = xiaomi_ylkg07yl_ns.class_(
-    "XiaomiYLKG07YL", xiaomi_ble.XiaomiEncryptedDevice, cg.Component
+    "XiaomiYLKG07YL", xiaomi_ble.XiaomiPairableDevice, cg.Component
 )
 
 

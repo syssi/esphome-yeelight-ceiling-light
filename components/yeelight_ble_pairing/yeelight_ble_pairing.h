@@ -33,7 +33,7 @@ class YeelightBlePairing final : public Component,
                                  public ble_client::BLEClientNode,
                                  public ble_device_base::ESPBTDeviceListener {
  public:
-  explicit YeelightBlePairing(xiaomi_ble::XiaomiEncryptedDevice *remote) : remote_(remote) {}
+  explicit YeelightBlePairing(xiaomi_ble::XiaomiPairableDevice *remote) : remote_(remote) {}
   void setup() override;
   void dump_config() override;
 
@@ -72,7 +72,7 @@ class YeelightBlePairing final : public Component,
   void publish_status_(const char *status);
   void publish_remote_mac_(uint64_t address);
 
-  xiaomi_ble::XiaomiEncryptedDevice *remote_;
+  xiaomi_ble::XiaomiPairableDevice *remote_;
   ESPPreferenceObject pref_;
 
   uint32_t preference_key_{0};

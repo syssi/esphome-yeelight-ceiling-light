@@ -16,8 +16,11 @@ XiaomiListener = xiaomi_ble_ns.class_(
 )
 XiaomiDevice = xiaomi_ble_ns.class_("XiaomiDevice", ble_device_base.ESPBTDeviceListener)
 XiaomiEncryptedDevice = xiaomi_ble_ns.class_("XiaomiEncryptedDevice", XiaomiDevice)
+XiaomiPairableDevice = xiaomi_ble_ns.class_(
+    "XiaomiPairableDevice", XiaomiEncryptedDevice
+)
 
-# Component that pairs an XiaomiEncryptedDevice at runtime
+# Component that pairs an XiaomiPairableDevice at runtime
 PAIRING_DOMAIN = "yeelight_ble_pairing"
 
 CONFIG_SCHEMA = cv.All(
@@ -44,7 +47,7 @@ def setup_xiaomi_device(var: MockObj, config: ConfigType) -> None:
 
 
 def is_paired_at_runtime(full_config: ConfigType, device_id) -> bool:
-    """Whether a pairing block references the XiaomiEncryptedDevice with `device_id`."""
+    """Whether a pairing block references the XiaomiPairableDevice with `device_id`."""
     confs = full_config.get(PAIRING_DOMAIN, [])
     if isinstance(confs, dict):
         confs = [confs]

@@ -16,7 +16,7 @@ static const uint8_t ACTION_TYPE_ROTATE = 4;
 /// YLKG07YL and YLKG08YL
 static constexpr uint16_t PRODUCT_ID_YLKG07YL = 0x03B6;
 
-class XiaomiYLKG07YL final : public Component, public xiaomi_ble::XiaomiEncryptedDevice {
+class XiaomiYLKG07YL final : public Component, public xiaomi_ble::XiaomiPairableDevice {
  public:
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }

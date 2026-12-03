@@ -33,7 +33,7 @@ ON_PRESS_ACTIONS = [
 
 xiaomi_ylyk01yl_ns = cg.esphome_ns.namespace("xiaomi_ylyk01yl")
 XiaomiYLYK01YL = xiaomi_ylyk01yl_ns.class_(
-    "XiaomiYLYK01YL", xiaomi_ble.XiaomiEncryptedDevice, cg.Component
+    "XiaomiYLYK01YL", xiaomi_ble.XiaomiPairableDevice, cg.Component
 )
 
 OnPressTrigger = xiaomi_ylyk01yl_ns.class_(

@@ -27,7 +27,7 @@ CONFIG_SCHEMA = (
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(YeelightBlePairing),
-            cv.Required(CONF_REMOTE_ID): cv.use_id(xiaomi_ble.XiaomiEncryptedDevice),
+            cv.Required(CONF_REMOTE_ID): cv.use_id(xiaomi_ble.XiaomiPairableDevice),
             cv.Optional(
                 CONF_TIMEOUT, default="60s"
             ): cv.positive_time_period_milliseconds,

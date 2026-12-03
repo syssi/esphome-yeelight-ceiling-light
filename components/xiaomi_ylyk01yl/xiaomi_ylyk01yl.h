@@ -19,7 +19,7 @@ static const uint8_t ACTION_TYPE_LONG_PRESS = 2;
 static constexpr uint16_t PRODUCT_ID_YLYK01YL = 0x0153;
 static constexpr uint16_t PRODUCT_ID_YLYK01YL_FANCL = 0x068E;
 
-class XiaomiYLYK01YL final : public Component, public xiaomi_ble::XiaomiEncryptedDevice {
+class XiaomiYLYK01YL final : public Component, public xiaomi_ble::XiaomiPairableDevice {
  public:
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
