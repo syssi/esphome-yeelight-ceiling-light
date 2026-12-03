@@ -1,6 +1,6 @@
 import esphome.codegen as cg
 from esphome.components import ble_client, ble_device_base, text_sensor, xiaomi_ble
-from esphome.components.xiaomi_ble import CONF_REMOTE_ID
+from esphome.components.const import CONF_REMOTE_ID
 import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_STATUS, CONF_TIMEOUT
 from esphome.helpers import fnv1_hash

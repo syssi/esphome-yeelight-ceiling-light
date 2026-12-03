@@ -1,15 +1,11 @@
 import esphome.codegen as cg
 from esphome.components import ble_device_base
+from esphome.components.const import CONF_REMOTE_ID
 import esphome.config_validation as cv
 from esphome.const import CONF_BINDKEY, CONF_ID, CONF_MAC_ADDRESS
 from esphome.core import HexInt
 from esphome.cpp_generator import MockObj
 from esphome.types import ConfigType
-
-try:
-    from esphome.components.const import CONF_REMOTE_ID
-except ImportError:  # ESPHome releases before the constant moved there
-    CONF_REMOTE_ID = "remote_id"
 
 AUTO_LOAD = ["ble_device_base"]
 DOMAIN = "xiaomi_ble"
