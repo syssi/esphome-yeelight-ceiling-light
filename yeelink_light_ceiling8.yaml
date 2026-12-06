@@ -1,0 +1,117 @@
+# Yeelight Haoshi LED Ceiling Light Plus YLXD10YL, square (yeelink.light.ceiling8)
+# Control board NOX-CTRL ESP-32D REV 4a: the white and night light channels use the
+# GPIOs of yeelink.light.ceiling11, the LED driver is switched on by GPIO22 like on
+# yeelink.light.ceiling10.
+
+# To keep a copy of the stock firmware, uncomment the `packages:` block below
+# BEFORE the first flash. Only that first flash leaves the stock firmware
+# readable - the next one overwrites it. See docs/flashing-over-the-network.md.
+#
+# packages:
+#   flash_probe: !include flash_probe.yaml
+
+substitutions:
+  name: yeelight-light-ceiling8
+  external_components_source: github://syssi/esphome-yeelight-ceiling-light@main
+
+esphome:
+  name: ${name}
+  friendly_name: ${name}
+  min_version: 2024.10.0
+  project:
+    name: "syssi.esphome-yeelight-ceiling-light"
+    version: 2.0.0
+
+esp32:
+  board: esp32doit-devkit-v1
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_FREERTOS_UNICORE: y
+      # Please uncomment these parameters if fast booting is important to you
+      # CONFIG_BOOTLOADER_SKIP_VALIDATE_ON_POWER_ON: y
+      # CONFIG_BOOTLOADER_LOG_LEVEL_NONE: y
+      # CONFIG_LOG_DEFAULT_LEVEL_NONE: y
+    advanced:
+      ignore_efuse_mac_crc: true
+      ignore_efuse_custom_mac: true
+
+external_components:
+  - source: ${external_components_source}
+    refresh: 0s
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+
+ota:
+  platform: esphome
+
+logger:
+  level: DEBUG
+  baud_rate: 0
+
+api:
+
+# Pin ON of the connector J1, enables the LED driver
+power_supply:
+  - id: power
+    pin: GPIO22
+    enable_time: 0s
+    keep_on_time: 0s
+
+output:
+  - platform: ledc
+    pin: GPIO19
+    id: output_warm
+    power_supply: power
+    frequency: 10kHz
+    # Minimum duty of a lit channel; off stays off
+    min_power: 8%
+    zero_means_zero: true
+  - platform: ledc
+    pin: GPIO21
+    id: output_cold
+    power_supply: power
+    frequency: 10kHz
+    min_power: 8%
+    zero_means_zero: true
+  - platform: ledc
+    pin: GPIO23
+    id: output_nightlight
+    power_supply: power
+    frequency: 20kHz
+    min_power: 8%
+    zero_means_zero: true
+
+light:
+  - platform: monochromatic
+    name: "${name}-nightlight"
+    id: night_light
+    output: output_nightlight
+    gamma_correct: 0.7
+    on_turn_on:
+      - light.turn_off: ceiling_light
+  - platform: yeelight_cct
+    name: "${name}"
+    id: ceiling_light
+    warm_white: output_warm
+    cold_white: output_cold
+    interpolation: quadratic
+    min_share: 8%
+    min_brightness: 10%
+    mixing_table:
+      - {color_temperature: 2700 K, warm_white: 88%, cold_white: 0%}
+      - {color_temperature: 3000 K, warm_white: 84.88%, cold_white: 8%}
+      - {color_temperature: 3200 K, warm_white: 80.27%, cold_white: 16.29%}
+      - {color_temperature: 3400 K, warm_white: 72.62%, cold_white: 22.74%}
+      - {color_temperature: 4000 K, warm_white: 54.45%, cold_white: 42.27%}
+      - {color_temperature: 4500 K, warm_white: 41.33%, cold_white: 55.69%}
+      - {color_temperature: 5000 K, warm_white: 29.41%, cold_white: 67.16%}
+      - {color_temperature: 5500 K, warm_white: 20.01%, cold_white: 76.37%}
+      - {color_temperature: 5800 K, warm_white: 17.32%, cold_white: 79.59%}
+      - {color_temperature: 6000 K, warm_white: 11.3%, cold_white: 85.94%}
+      - {color_temperature: 6500 K, warm_white: 0%, cold_white: 100%}
+    on_turn_on:
+      - light.turn_off: night_light

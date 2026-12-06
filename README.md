@@ -25,6 +25,7 @@ ESPHome custom firmware for ESP32 based Yeelight Ceiling Lights.
 | Yeelight Meteorite Ceiling Light                 | yeelink.light.ceiling10   | YLDL01YL    | AC220V, 33W, 2700K-6500K, 7W RGB ambient light, 90x7x4 cm  |
 | Yeelight Ceiling Light YLXD42YL                  | yeelink.light.ceiling15   | YLXD42YL    | AC220V, 32W, 2200lm, 2700K-6500K, 48cm  |
 | Yeelight Ceiling Light YLXD41YL                  | yeelink.light.ceiling11   | YLXD41YL    | AC220V, 28W, 1800lm, 2700K-6500K, 32cm  |
+| Yeelight Haoshi LED Ceiling Light Plus (square)  | yeelink.light.ceiling8    | YLXD10YL    | AC220V, 45W, square                     |
 | Yeelight Staria Bedside LED                      | yeelink.light.lamp9       | YLCT02YL    | AC220V, 20W, 350lm, 2700K-6500K, without charger |
 | Yeelight Staria Pro Bedside LED                  | yeelink.light.lamp9       | YLCT03YL    | AC220V, 20W, 350lm, 2700K-6500K, Qi charger      |
 | Mi Smart LED Ceiling Light                       | yeelink.light.ceiling22   | MJXDD001 / MJXDD01SYL     | AC220V, 45W, 3100lm, 2700K-6000K, 45cm    |
@@ -161,6 +162,14 @@ C600 = 20.
 - Sensor
   - ADC1
   - ADC2
+
+### yeelink.light.ceiling8
+
+- Light (CCWW)
+  - Brightness
+  - Color temperature (2700K-6500K)
+- Nightlight
+  - Brightness
 
 ### yeelink.light.lamp9, yeelink.light.lampX
 
@@ -366,6 +375,24 @@ Please use 3V3 and GND of the pin header to power the daugther board / the ESP32
 | GPIO0               | IO0    | GPIO0        |                       |
 
 The ESP32 will enter the serial bootloader when GPIO0 (test point IO0 at the back) is held low (GND) on reset / power.
+
+### yeelink.light.ceiling8
+
+Control board NOX-CTRL ESP-32D REV 4a. The connector J1 goes to the LED driver YLPW01YL
+(constant current, cold and warm white channel, 0.9A each or 2x 0.45A together at 36-47V,
+dimming range 5%-100%, max. 42W).
+
+| Name                | Label  | ESP32 GPIO   | Stock firmware limits |
+| ------------------- | ------ | ------------ |-----------------------|
+| Warm white PWM      | D-W    | GPIO19       |                       |
+| Cold white PWM      | D-C    | GPIO21       |                       |
+| Night light PWM     | NL     | GPIO23       |                       |
+| Power supply GPIO   | ON     | GPIO22       |                       |
+| TXD                 | TXD    | GPIO1        |                       |
+| RXD                 | RXD    | GPIO3        |                       |
+| GPIO0               | GPIO0  | GPIO0        |                       |
+
+The test pads TXD, RXD, GPIO0, GND and 3V3 are at the back of the board. The ESP32 will enter the serial bootloader when GPIO0 is held low (GND) on reset / power.
 
 ### yeelink.light.ceiling11
 
@@ -606,6 +633,33 @@ There is no power supply enable and no night light on this board.
 <a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd76yl/014.jpg" target="_blank">
 <img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd76yl/thumbnails/014.jpg" width="18%">
 </a>
+
+### YLXD10YL
+
+<a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/001.jpg" target="_blank">
+<img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/thumbnails/001.jpg" width="18%">
+</a>
+
+<a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/002.jpg" target="_blank">
+<img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/thumbnails/002.jpg" width="18%">
+</a>
+
+<a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/003.jpg" target="_blank">
+<img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/thumbnails/003.jpg" width="18%">
+</a>
+
+<a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/004.jpg" target="_blank">
+<img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/thumbnails/004.jpg" width="18%">
+</a>
+
+<a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/005.jpg" target="_blank">
+<img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/thumbnails/005.jpg" width="18%">
+</a>
+
+<a href="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/006.jpg" target="_blank">
+<img src="https://raw.githubusercontent.com/syssi/esphome-yeelight-ceiling-light/main/images/ylxd10yl/thumbnails/006.jpg" width="18%">
+</a>
+
 
 ### YLXD41YL
 
