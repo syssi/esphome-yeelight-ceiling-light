@@ -167,7 +167,7 @@ C600 = 20.
 
 - Light (CCWW)
   - Brightness
-  - Color temperature (2700K-6500K, mixing table of ceiling11)
+  - Color temperature (2700K-6500K)
 - Nightlight
   - Brightness
 

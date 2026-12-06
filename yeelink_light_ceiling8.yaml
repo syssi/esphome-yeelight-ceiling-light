@@ -1,7 +1,7 @@
 # Yeelight Haoshi LED Ceiling Light Plus YLXD10YL, square (yeelink.light.ceiling8)
 # Control board NOX-CTRL ESP-32D REV 4a: the white and night light channels use the
 # GPIOs of yeelink.light.ceiling11, the LED driver is switched on by GPIO22 like on
-# yeelink.light.ceiling10. The mixing table is taken from yeelink.light.ceiling11.
+# yeelink.light.ceiling10.
 
 # To keep a copy of the stock firmware, uncomment the `packages:` block below
 # BEFORE the first flash. Only that first flash leaves the stock firmware
@@ -98,19 +98,20 @@ light:
     id: ceiling_light
     warm_white: output_warm
     cold_white: output_cold
-    interpolation: none
-    min_brightness: 15%
+    interpolation: quadratic
+    min_share: 8%
+    min_brightness: 10%
     mixing_table:
-      - {color_temperature: 2700 K, warm_white: 100%, cold_white: 0%}
-      - {color_temperature: 3000 K, warm_white: 79.11%, cold_white: 9.99%}
-      - {color_temperature: 3200 K, warm_white: 71.62%, cold_white: 16.89%}
-      - {color_temperature: 3400 K, warm_white: 65.26%, cold_white: 23.48%}
-      - {color_temperature: 4000 K, warm_white: 48.53%, cold_white: 41.14%}
-      - {color_temperature: 4500 K, warm_white: 35.99%, cold_white: 53.24%}
-      - {color_temperature: 5000 K, warm_white: 24.75%, cold_white: 63.48%}
-      - {color_temperature: 5500 K, warm_white: 15.79%, cold_white: 71.82%}
-      - {color_temperature: 5800 K, warm_white: 13.35%, cold_white: 74.22%}
-      - {color_temperature: 6000 K, warm_white: 7.28%, cold_white: 80.91%}
+      - {color_temperature: 2700 K, warm_white: 88%, cold_white: 0%}
+      - {color_temperature: 3000 K, warm_white: 84.88%, cold_white: 8%}
+      - {color_temperature: 3200 K, warm_white: 80.27%, cold_white: 16.29%}
+      - {color_temperature: 3400 K, warm_white: 72.62%, cold_white: 22.74%}
+      - {color_temperature: 4000 K, warm_white: 54.45%, cold_white: 42.27%}
+      - {color_temperature: 4500 K, warm_white: 41.33%, cold_white: 55.69%}
+      - {color_temperature: 5000 K, warm_white: 29.41%, cold_white: 67.16%}
+      - {color_temperature: 5500 K, warm_white: 20.01%, cold_white: 76.37%}
+      - {color_temperature: 5800 K, warm_white: 17.32%, cold_white: 79.59%}
+      - {color_temperature: 6000 K, warm_white: 11.3%, cold_white: 85.94%}
       - {color_temperature: 6500 K, warm_white: 0%, cold_white: 100%}
     on_turn_on:
       - light.turn_off: night_light
