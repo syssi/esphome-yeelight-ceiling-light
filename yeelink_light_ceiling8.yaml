@@ -82,6 +82,8 @@ output:
     id: output_nightlight
     power_supply: power
     frequency: 20kHz
+    min_power: 8%
+    zero_means_zero: true
 
 light:
   - platform: monochromatic
