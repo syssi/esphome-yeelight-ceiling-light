@@ -97,14 +97,13 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
-def _final_validate(config: ConfigType) -> ConfigType:
+def _final_validate(config: ConfigType) -> None:
     if CONF_MAC_ADDRESS not in config and not xiaomi_ble.is_paired_at_runtime(
         fv.full_config.get(), config[CONF_ID]
     ):
         raise cv.Invalid(
             f"'{CONF_MAC_ADDRESS}' is required unless the remote is paired by yeelight_ble_pairing"
         )
-    return config
 
 
 FINAL_VALIDATE_SCHEMA = _final_validate
