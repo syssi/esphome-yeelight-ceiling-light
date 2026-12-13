@@ -32,11 +32,10 @@ CURRENT_GAIN_SCHEMA = cv.Schema(
 )
 
 
-def validate_idf_version(config: ConfigType) -> ConfigType:
+def validate_idf_version(config: ConfigType) -> None:
     # rmt_new_simple_encoder requires ESP-IDF 5.3
     if esp32.idf_version() < cv.Version(5, 3, 0):
         raise cv.Invalid("The sm16825 light requires ESP-IDF 5.3 or newer")
-    return config
 
 
 CONFIG_SCHEMA = cv.All(

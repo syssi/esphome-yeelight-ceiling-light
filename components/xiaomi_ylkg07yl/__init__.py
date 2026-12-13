@@ -102,15 +102,14 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
-def _final_validate(config: ConfigType) -> ConfigType:
+def _final_validate(config: ConfigType) -> None:
     if xiaomi_ble.is_paired_at_runtime(fv.full_config.get(), config[CONF_ID]):
-        return config
+        return
     for key in (CONF_MAC_ADDRESS, CONF_BINDKEY):
         if key not in config:
             raise cv.Invalid(
                 f"'{key}' is required unless the dimmer is paired by yeelight_ble_pairing"
             )
-    return config
 
 
 FINAL_VALIDATE_SCHEMA = _final_validate
