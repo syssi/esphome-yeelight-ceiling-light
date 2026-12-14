@@ -29,9 +29,12 @@ wifi_ssid: MY_WIFI_SSID
 wifi_password: MY_WIFI_PASSWORD
 
 # Required for the configurations with a Bluetooth remote YLYK01YL or dimmer YLKG07YL only.
-# Use the MAC address of your remote / dimmer.
+# Use the MAC address and the 12 byte beacon key (bindkey) of your remote / dimmer.
+# Remotes broadcasting plain frames don't need a bindkey.
 remote0_mac_address: MY_REMOTE_MAC_ADDRESS
+remote0_bindkey: MY_REMOTE_BINDKEY
 dimmer0_mac_address: MY_DIMMER_MAC_ADDRESS
+dimmer0_bindkey: MY_DIMMER_BINDKEY
 EOF
 
 # Validate the configuration, create a binary, upload it, and start logs
@@ -252,7 +255,7 @@ LEDs need a PWM floor of about 7% to light.
 
 ## Bluetooth remote YLYK01YL and dimmer YLKG07YL
 
-Remotes broadcasting plain frames only need their MAC address (`remote0_mac_address` in `secrets.yaml`), see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` too.
+Remotes broadcasting plain frames only need their MAC address (`remote0_mac_address` in `secrets.yaml`), see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` (`remote0_bindkey` in `secrets.yaml`) too.
 
 Instead of configuring address and key, the lamp can pair the remote (`xiaomi_ylyk01yl`) or the dimmer (`xiaomi_ylkg07yl`) itself. `mac_address` and `bindkey` are optional then:
 

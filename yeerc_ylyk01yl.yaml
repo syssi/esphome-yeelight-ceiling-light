@@ -61,7 +61,7 @@ xiaomi_ylyk01yl:
   mac_address: !secret remote0_mac_address
   # Some remotes encrypt their frames (MiBeacon frame control 0x3058). They need
   # their 12 byte beacon key, which get_beacon_key.py of ble_monitor reads (product id 339).
-  # bindkey: "00112233445566778899aabb"
+  # bindkey: !secret remote0_bindkey
   last_button_pressed:
     name: "last button pressed"
 
