@@ -48,8 +48,10 @@ ble_client:
 xiaomi_ylkg07yl:
   id: dimmer
   # Optional if the dimmer gets paired by yeelight_ble_pairing below
-  mac_address: "F8:24:41:C4:7B:BC"
-  bindkey: "ef3afd53f5c7853a080a3d52"
+  mac_address: !secret dimmer0_mac_address
+  # The dimmer encrypts its frames. Pairing it by the "Pair dimmer" button below
+  # stores its beacon key in flash, so it isn't needed here.
+  # bindkey: !secret dimmer0_bindkey
   keycode:
     name: "last keycode"
     id: keycode
