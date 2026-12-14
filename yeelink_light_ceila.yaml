@@ -8,8 +8,6 @@
 substitutions:
   name: yeelight-light-ceila
   external_components_source: github://syssi/esphome-yeelight-ceiling-light@main
-  # Xiaomi YLYK01YL remote control settings - you must provide your own MAC address
-  xiaomi_ylyk01yl_mac_address: "00:00:00:00:00:00"
   adjust_brightness_step: "0.1"
   adjust_brightness_min: "0.1"
   adjust_brightness_max: "1.0"
@@ -201,7 +199,7 @@ esp32_ble_tracker:
 
 xiaomi_ble:
 xiaomi_ylyk01yl:
-  mac_address: "${xiaomi_ylyk01yl_mac_address}"
+  mac_address: !secret remote0_mac_address
   on_press:
     - keycode: 0  # on
       then:

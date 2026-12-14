@@ -58,7 +58,7 @@ ble_client:
 xiaomi_ylyk01yl:
   id: remote
   # Optional if the remote gets paired by yeelight_ble_pairing below
-  mac_address: "A4:C1:38:6C:23:2D"
+  mac_address: !secret remote0_mac_address
   # Some remotes encrypt their frames (MiBeacon frame control 0x3058). They need
   # their 12 byte beacon key, which get_beacon_key.py of ble_monitor reads (product id 339).
   # bindkey: "00112233445566778899aabb"

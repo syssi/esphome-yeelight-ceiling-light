@@ -13,6 +13,31 @@ ESPHome custom firmware for ESP32 based Yeelight Ceiling Lights.
 * [ESPHome 2026.1.0 or higher](https://github.com/esphome/esphome/releases). The Bluetooth remotes YLYK01YL and YLKG07YL require ESPHome 2026.11.0 or higher.
 * TTL-to-USB module (FTDI/CH430/PL2303) and some wires to flash the device once
 
+## Installation
+
+```bash
+# Install esphome
+pip3 install esphome
+
+# Clone this external component
+git clone https://github.com/syssi/esphome-yeelight-ceiling-light.git
+cd esphome-yeelight-ceiling-light
+
+# Create a secrets.yaml containing some setup specific secrets
+cat > secrets.yaml <<EOF
+wifi_ssid: MY_WIFI_SSID
+wifi_password: MY_WIFI_PASSWORD
+
+# Required for the configurations with a Bluetooth remote YLYK01YL or dimmer YLKG07YL only.
+# Use the MAC address of your remote / dimmer.
+remote0_mac_address: MY_REMOTE_MAC_ADDRESS
+dimmer0_mac_address: MY_DIMMER_MAC_ADDRESS
+EOF
+
+# Validate the configuration, create a binary, upload it, and start logs
+esphome run yeelink_light_ceiling15.yaml
+```
+
 ## Supported devices
 
 | Name                                             | Model                     | Model no.   | Specs                                   |
@@ -227,7 +252,7 @@ LEDs need a PWM floor of about 7% to light.
 
 ## Bluetooth remote YLYK01YL and dimmer YLKG07YL
 
-Remotes broadcasting plain frames only need their MAC address, see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` too.
+Remotes broadcasting plain frames only need their MAC address (`remote0_mac_address` in `secrets.yaml`), see `yeerc_ylyk01yl.yaml`. Remotes sending encrypted frames need their 12 byte beacon key as `bindkey` too.
 
 Instead of configuring address and key, the lamp can pair the remote (`xiaomi_ylyk01yl`) or the dimmer (`xiaomi_ylkg07yl`) itself. `mac_address` and `bindkey` are optional then:
 
