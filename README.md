@@ -30,7 +30,8 @@ wifi_password: MY_WIFI_PASSWORD
 
 # Required for the configurations with a Bluetooth remote YLYK01YL or dimmer YLKG07YL only.
 # Use the MAC address and the 12 byte beacon key (bindkey) of your remote / dimmer.
-# Remotes broadcasting plain frames don't need a bindkey.
+# The bindkeys are commented out in the examples: pairing by the "Pair remote" /
+# "Pair dimmer" button is the preferred way and stores the key in flash.
 remote0_mac_address: MY_REMOTE_MAC_ADDRESS
 remote0_bindkey: MY_REMOTE_BINDKEY
 dimmer0_mac_address: MY_DIMMER_MAC_ADDRESS

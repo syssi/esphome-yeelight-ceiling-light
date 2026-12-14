@@ -460,7 +460,7 @@ jobs:
       - name: Validate example configurations
         run: |
           . venv/bin/activate
-          echo -e "wifi_ssid: ssid\nwifi_password: password\nmqtt_host: host\nmqtt_username: username\nmqtt_password: password\nremote0_mac_address: A4:C1:38:00:00:01\ndimmer0_mac_address: F8:24:41:00:00:02\nremote0_bindkey: 00112233445566778899aabb\ndimmer0_bindkey: 00112233445566778899aabb" > secrets.yaml
+          echo -e "wifi_ssid: ssid\nwifi_password: password\nmqtt_host: host\nmqtt_username: username\nmqtt_password: password\nremote0_mac_address: A4:C1:38:00:00:01\ndimmer0_mac_address: F8:24:41:00:00:02\nremote0_bindkey: 00112233445566778899aabb" > secrets.yaml
           for YAML in yee*.yaml yilai*.yaml; do
             esphome -s external_components_source components config $YAML
           done
@@ -511,7 +511,7 @@ jobs:
       - name: Compile example configurations
         run: |
           . venv/bin/activate
-          echo -e "wifi_ssid: ssid\nwifi_password: password\nmqtt_host: host\nmqtt_username: username\nmqtt_password: password\nremote0_mac_address: A4:C1:38:00:00:01\ndimmer0_mac_address: F8:24:41:00:00:02\nremote0_bindkey: 00112233445566778899aabb\ndimmer0_bindkey: 00112233445566778899aabb" > secrets.yaml
+          echo -e "wifi_ssid: ssid\nwifi_password: password\nmqtt_host: host\nmqtt_username: username\nmqtt_password: password\nremote0_mac_address: A4:C1:38:00:00:01\ndimmer0_mac_address: F8:24:41:00:00:02\nremote0_bindkey: 00112233445566778899aabb" > secrets.yaml
           # Compile only a few examples as they are all very similar
           for YAML in yeelink_light_lamp9.yaml yeelink_light_ceiling15.yaml yeelink_light_ceil43.yaml yeerc_ylyk01yl.yaml; do
             esphome -s external_components_source components compile $YAML
