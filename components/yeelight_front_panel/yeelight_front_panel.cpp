@@ -47,9 +47,11 @@ void YeelightFrontPanel::dump_config() {
 void YeelightFrontPanel::loop() {
   const uint32_t event_count = this->store_.event_count;
   if (event_count != this->last_event_count_) {
-    const uint32_t missed = event_count - this->last_event_count_ - 1;
-    if (missed > 0) {
-      ESP_LOGW(TAG, "Missed %" PRIu32 " front panel event(s)", missed);
+    // Several edges per loop are normal (a held button repeats) and lose
+    // nothing: every read returns the whole panel state.
+    const uint32_t coalesced = event_count - this->last_event_count_ - 1;
+    if (coalesced > 0) {
+      ESP_LOGD(TAG, "Coalesced %" PRIu32 " additional trigger interrupt(s)", coalesced);
     }
     ESP_LOGD(TAG, "Trigger interrupt #%" PRIu32 ", line now %d", event_count, this->trigger_pin_->digital_read());
     this->last_event_count_ = event_count;
@@ -74,7 +76,7 @@ void YeelightFrontPanel::loop() {
     this->last_trigger_level_ = level;
   }
 
-  if (this->leds_dirty_) {
+  if (this->leds_dirty_ && (!this->led_write_failed_ || millis() - this->last_led_write_ms_ >= LED_RETRY_INTERVAL_MS)) {
     this->flush_leds_();
   }
 }
@@ -188,14 +190,16 @@ bool YeelightFrontPanel::parse_event_(const uint8_t *message, FrontPanelEvent *e
 void YeelightFrontPanel::flush_leds_() {
   const uint8_t message[LED_MESSAGE_LENGTH] = {LED_COMMAND, static_cast<uint8_t>(this->led_state_ & 0xFF),
                                                static_cast<uint8_t>(this->led_state_ >> 8)};
-  // A failed write is logged and not retried: the next change of the LED state
-  // writes the whole state again.
-  this->leds_dirty_ = false;
   char hex[format_hex_pretty_size(LED_MESSAGE_LENGTH)];
   ESP_LOGD(TAG, "LED update 0x%04X: %s", this->led_state_, format_hex_pretty_to(hex, message, LED_MESSAGE_LENGTH, '.'));
   const i2c::ErrorCode err = this->write(message, LED_MESSAGE_LENGTH);
-  if (err != i2c::ERROR_OK) {
-    ESP_LOGW(TAG, "Updating the front panel LEDs failed (i2c error %d)", err);
+  this->last_led_write_ms_ = millis();
+  // A failed write stays pending and is retried from loop(), throttled to
+  // LED_RETRY_INTERVAL_MS. A later state change is picked up by that retry.
+  this->led_write_failed_ = err != i2c::ERROR_OK;
+  this->leds_dirty_ = this->led_write_failed_;
+  if (this->led_write_failed_) {
+    ESP_LOGW(TAG, "Updating the front panel LEDs failed (i2c error %d), retrying", err);
   }
 }
 

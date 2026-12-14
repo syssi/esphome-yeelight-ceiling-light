@@ -17,6 +17,8 @@ namespace esphome::yeelight_front_panel {
 /// byte and byte 2 its high byte.
 static const uint8_t LED_MESSAGE_LENGTH = 3;
 static const uint8_t LED_COMMAND = 0xF0;
+/// Minimum time between retries of a failed LED write.
+static const uint32_t LED_RETRY_INTERVAL_MS = 1000;
 
 /// Events are read as 6 bytes, captured on the device on 2026-09-12:
 ///
@@ -24,16 +26,16 @@ static const uint8_t LED_COMMAND = 0xF0;
 ///   [1]  power button:  01 touch, 02 held (repeats), 03 release
 ///   [2]  color button: 01 touch, 02 held (repeats), 03 release
 ///   [3]  slider: 01 touch / moving, 02 release
-///   [4]  slider position, 00 at the "-" end (power button) .. 15 at "+"
+///   [4]  slider position, 0x00 at the "-" end (power button) .. 0x15 at "+"
 ///   [5]  unknown, only 00 seen so far
 ///
 /// While events are pending the panel holds the trigger line low, and reads
-/// then return all zeros once it has nothing more to report.
+/// then return 0A:00:00:00:00:00 once it has nothing more to report.
 static const uint8_t EVENT_LENGTH = 6;
 
 /// The slider has 9 LEDs.
 static const uint8_t SLIDER_LEDS = 9;
-/// Verified: positions 00..15 were all observed.
+/// Verified: positions 0x00..0x15 were all observed.
 static const uint8_t SLIDER_LEVELS = 22;
 
 /// The element of the front panel that generated an event.
@@ -144,6 +146,10 @@ class YeelightFrontPanel : public Component, public i2c::I2CDevice {
   uint16_t led_state_{LED_NONE};
   /// Nothing is written until the LED state first changes.
   bool leds_dirty_{false};
+  /// Set after a failed LED write, which is retried at most once per
+  /// LED_RETRY_INTERVAL_MS so a broken bus is not flooded.
+  bool led_write_failed_{false};
+  uint32_t last_led_write_ms_{0};
   /// The panel reports its whole state on every read, so events are derived
   /// from what changed since the previous message.
   uint8_t last_message_[EVENT_LENGTH]{};

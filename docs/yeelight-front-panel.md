@@ -37,8 +37,8 @@ An LED message is always written in full, all three bytes to `0x50`:
 | 2 | bit 0 = slider LED 9, bit 1 and bit 2 = the two button LEDs |
 
 The slider has 9 LEDs. Which button LED is bit 1 and which bit 2 has not been
-verified on the device. The component only writes when the LED state changes,
-and does not retry a failed write.
+verified on the device. The component only writes when the LED state changes;
+a failed write is retried at most once per second until it succeeds.
 
 The event layout was captured on the device (2026-09-12). No request message is
 needed; a plain 6 byte read returns:
@@ -49,7 +49,7 @@ needed; a plain 6 byte read returns:
 | 1 | power button (bottom): `01` touch, `02` held (repeats), `03` release |
 | 2 | color button (top): same as the power button |
 | 3 | slider: `01` touch and while moving, `02` release |
-| 4 | slider position, `00` at the "−" end .. `15` at the "+" end |
+| 4 | slider position, `0x00` at the "−" end .. `0x15` (21) at the "+" end |
 | 5 | unknown, only `00` seen so far; possibly both buttons touched at once. A change is logged and otherwise ignored |
 
 The component has to handle a few quirks of this panel:
