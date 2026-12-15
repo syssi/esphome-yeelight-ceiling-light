@@ -96,7 +96,9 @@ the helpers in [`tools/`](tools).
 Confirmed on `yeelink.light.lamp9` firmware 2.1.7_0031,
 `yeelink.light.ceiling10` firmware 2.0.6_0049, `yeelink.light.ceilc`
 (Arwen 550C) firmware 2.0.6_0005 and `yeelink.light.ceilb` firmware
-2.1.7_0011; the requirements differ between the two firmware generations.
+2.1.7_0011. A Yeelight LED Ceiling Light Pro 4 reporting `yeelink.light.ceila`
+was also converted from stock firmware 2.1.7_0011. The requirements differ
+between the two firmware generations.
 It writes only the application partition, so it cannot rescue a device that
 will not boot - that still needs UART.
 
