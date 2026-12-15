@@ -16,6 +16,13 @@ but not which requirements that model strictly needs. The same goes for a
 `2.0.6_0005` (`miio_ver 0.0.6`), both converted the same way by another
 contributor
 ([#164](https://github.com/syssi/esphome-yeelight-ceiling-light/issues/164)).
+A contributor also converted a Yeelight LED Ceiling Light Pro 4 from stock
+firmware `2.1.7_0011` to ESPHome `2026.11.0` using cloud-relayed
+`miIO.ota`. Xiaomi Cloud reported `yeelink.light.ceila` for this unit.
+After reboot, the ESPHome API exposed the main light and night light,
+and main-light on/off control was verified on the device. The purchase
+receipt described the unit as C2001C450 (450 mm).
+
 Third parties report the same mechanism working on `yeelink.light.ceiling22`; that
 was not verified here.
 
