@@ -494,6 +494,16 @@ The ESP32 will enter the serial bootloader when GPIO0 (test point TP1 at the bac
 
 The ESP32 will enter the serial bootloader when GPIO0 (test point TP3 at the back) is held low (GND) on reset / power.
 
+### yeelink.light.ceilb
+
+| Name                | Label  | ESP32 GPIO   | Stock firmware limits |
+| ------------------- | ------ | ------------ |-----------------------|
+| 3.3V                | TP1    |              |                       |
+| GND                 | TP2    |              |                       |
+| GPIO0               | TP3    | GPIO0        |                       |
+| TXD                 | TP4    | GPIO1        |                       |
+| RXD                 | TP5    | GPIO3        |                       |
+
 ### yeelink.light.ceiling20
 
 | Name                | Label  | ESP32 GPIO   | Stock firmware limits |
