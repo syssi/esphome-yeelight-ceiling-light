@@ -40,6 +40,15 @@ static const std::vector<uint8_t> ENCRYPTED_PRESS_FRAME = {0x58, 0x30, 0x53, 0x0
 static const std::vector<uint8_t> ENCRYPTED_LONG_PRESS_FRAME = {0x58, 0x30, 0x53, 0x01, 0x11, 0x2D, 0x23,
                                                                 0x6C, 0x38, 0xC1, 0xA4, 0x1D, 0xBE, 0x28,
                                                                 0xB0, 0xC3, 0x96, 0x00, 0x00, 0x00, 0x00};
+// MiBeacon V5 without MAC address, frame count 0x12: "+" pressed, same beacon key
+static const std::vector<uint8_t> ENCRYPTED_V5_PRESS_FRAME = {0x48, 0x50, 0x53, 0x01, 0x12, 0x3B, 0x90, 0xD5, 0x97,
+                                                              0x23, 0x58, 0x01, 0x00, 0x00, 0xC5, 0x5E, 0x63, 0x7A};
+// MiBeacon V5 without MAC address, frame count 0x13: "-" held, same beacon key
+static const std::vector<uint8_t> ENCRYPTED_V5_LONG_PRESS_FRAME = {
+    0x48, 0x50, 0x53, 0x01, 0x13, 0x34, 0xF1, 0x22, 0x6D, 0xBC, 0x42, 0x01, 0x00, 0x00, 0x4A, 0x92, 0x7A, 0x6D};
+// Plain frame with MAC address and capability byte: "+" pressed. It is as long as the V5 frames without MAC address.
+static const std::vector<uint8_t> CAPABILITY_PRESS_FRAME = {0x70, 0x30, 0x53, 0x01, 0x14, 0x2D, 0x23, 0x6C, 0x38,
+                                                            0xC1, 0xA4, 0x08, 0x01, 0x10, 0x03, 0x03, 0x00, 0x00};
 // 12 byte beacon key, padded with 0xFF as the code generator does
 static constexpr std::initializer_list<uint8_t> BINDKEY = {0x1F, 0x2E, 0x3D, 0x4C, 0x5B, 0x6A, 0x79, 0x88,
                                                            0x97, 0xA6, 0xB5, 0xC4, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -113,6 +122,32 @@ TEST_F(XiaomiYLYK01YLTest, DecryptsLegacyLongPress) {
   EXPECT_TRUE(this->remote_.parse_device(device_from(ENCRYPTED_LONG_PRESS_FRAME)));
   ASSERT_EQ(this->events_.size(), 1u);
   EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{5}, true));
+}
+
+TEST_F(XiaomiYLYK01YLTest, DecryptsPressWithoutMacAddress) {
+  this->remote_.set_bindkey(BINDKEY);
+  EXPECT_TRUE(this->remote_.parse_device(device_from(ENCRYPTED_V5_PRESS_FRAME)));
+  ASSERT_EQ(this->events_.size(), 1u);
+  EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{3}, false));
+}
+
+TEST_F(XiaomiYLYK01YLTest, DecryptsLongPressWithoutMacAddress) {
+  this->remote_.set_bindkey(BINDKEY);
+  EXPECT_TRUE(this->remote_.parse_device(device_from(ENCRYPTED_V5_LONG_PRESS_FRAME)));
+  ASSERT_EQ(this->events_.size(), 1u);
+  EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{5}, true));
+}
+
+TEST_F(XiaomiYLYK01YLTest, DropsFrameWithoutMacAddressWithWrongBindkey) {
+  this->remote_.set_bindkey(WRONG_BINDKEY);
+  EXPECT_FALSE(this->remote_.parse_device(device_from(ENCRYPTED_V5_PRESS_FRAME)));
+  EXPECT_TRUE(this->events_.empty());
+}
+
+TEST_F(XiaomiYLYK01YLTest, ReportsPressWithCapabilityByte) {
+  EXPECT_TRUE(this->remote_.parse_device(device_from(CAPABILITY_PRESS_FRAME)));
+  ASSERT_EQ(this->events_.size(), 1u);
+  EXPECT_EQ(this->events_[0], std::make_pair(uint8_t{3}, false));
 }
 
 TEST_F(XiaomiYLYK01YLTest, DropsEncryptedFrameWithoutBindkey) {
