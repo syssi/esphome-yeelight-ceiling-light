@@ -254,9 +254,13 @@ optional<XiaomiParseResult> parse_xiaomi_header(const uint8_t *raw, size_t size)
   } else if (device_uuid == 0x0153) {  // Yeelight Remote Control YLYK01YL
     result.type = XiaomiParseResult::TYPE_YLYK01YL;
     result.name = "YLYK01YL";
+    if (!(raw[0] & 0x10))  // no MAC address
+      result.raw_offset -= 6;
   } else if (device_uuid == 0x068E) {  // Yeelight Remote Control YLYK01YL Ceiling Fan
     result.type = XiaomiParseResult::TYPE_YLYK01YL_FANCL;
     result.name = "YLYK01YL-FANCL";
+    if (!(raw[0] & 0x10))  // no MAC address
+      result.raw_offset -= 6;
   } else if (device_uuid == 0x03B6) {  // Yeelight Wireless Smart Dimmer YLKG07YL/YLKG08YL
     result.type = XiaomiParseResult::TYPE_YLKG07YL;
     result.name = "YLKG07YL";
@@ -271,7 +275,7 @@ optional<XiaomiParseResult> parse_xiaomi_header(const uint8_t *raw, size_t size)
 }
 
 bool decrypt_xiaomi_payload(uint8_t *raw, size_t size, const uint8_t *bindkey, uint64_t address) {
-  // Frames of 18 (Yeelight dimmer) or 19 bytes carry no MAC address
+  // Frames of 18 (Yeelight dimmer and remote) or 19 bytes carry no MAC address
   if ((size != 18) && (size != 19) && ((size < 22) || (size > XIAOMI_MAX_ENCRYPTED_FRAME_SIZE))) {
     ESP_LOGVV(TAG, "decrypt_xiaomi_payload(): data packet has wrong size (%u)!", static_cast<unsigned>(size));
     ESP_LOGVV_HEX(TAG, raw, size, XIAOMI_MAX_LOG_BYTES, "  Packet : %s");
